@@ -44,6 +44,8 @@ const files = {
   "/exchange.mjs":"public/exchange.mjs",
   "/account.mjs": "public/account.mjs",
   "/history.mjs": "public/history.mjs",
+  "/home.mjs": "public/home.mjs",
+  "/home.css": "public/home.css",
   "/zip.js":"node_modules/fflate/esm/browser.js",
   "/planning.mjs": "public/planning.mjs",
   "/cartography.mjs": "public/cartography.mjs",
@@ -279,6 +281,32 @@ http
           n = url.searchParams.get("n");
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || !/^[1-9]\d{0,2}$/.test(n)) return send(400, "Hilo inválido");
         return send(200, (await db.query(fiberSql, [fiber[1], id, n, id + ":" + n + ":a", id + ":" + n + ":b"])).rows);
+      }
+      // Daily totals for the last 30 days, plus the last version before them as a baseline.
+      const stats = /^\/api\/(local|demo|pon)\/stats$/.exec(route);
+      if (stats && req.method === "GET") {
+        const { rows } = await db.query(
+          `WITH daily AS (
+             SELECT DISTINCT ON (created_at::date) version, created_at, network FROM revisions
+             WHERE project = $1 AND created_at >= now() - interval '30 days'
+             ORDER BY created_at::date, version DESC),
+           base AS (
+             SELECT version, created_at, network FROM revisions
+             WHERE project = $1 AND created_at < now() - interval '30 days' ORDER BY version DESC LIMIT 1)
+           SELECT x.version, x.created_at,
+             jsonb_array_length(x.network->'nodes') AS nodes, jsonb_array_length(x.network->'cables') AS cables,
+             jsonb_array_length(x.network->'splices') AS splices,
+             (SELECT count(*) FROM jsonb_array_elements(x.network->'nodes') n WHERE n->>'kind' = 'NAP')::int AS naps,
+             (SELECT count(*) FROM jsonb_array_elements(x.network->'nodes') n WHERE n ? 'client')::int AS clients,
+             (SELECT coalesce(sum(ST_Length(l.line::geography) + coalesce((c->>'slackA')::float, 0) + coalesce((c->>'slackB')::float, 0)), 0)
+              FROM jsonb_array_elements(x.network->'cables') c
+              CROSS JOIN LATERAL (
+                SELECT ST_MakeLine(ST_SetSRID(ST_Point((pt->>1)::float, (pt->>0)::float), 4326) ORDER BY i) AS line
+                FROM jsonb_array_elements(c->'points') WITH ORDINALITY AS p(pt, i)) l)::float AS meters
+           FROM (SELECT * FROM base UNION ALL SELECT * FROM daily) x ORDER BY x.version`,
+          [stats[1]],
+        );
+        return send(200, rows);
       }
       // Version history: a page of versions, or one version with the one before it.
       const versions = /^\/api\/(local|demo|pon)\/versions(?:\/(\d{1,9}))?$/.exec(route);

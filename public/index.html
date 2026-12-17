@@ -9,6 +9,7 @@
     href="/style.css"
   />
   <link rel="stylesheet" href="/gl.css" />
+  <link rel="stylesheet" href="/home.css" />
   <link rel="icon" href="data:," />
   <header>
     <strong><i data-lucide="network"></i>Netora</strong
@@ -18,7 +19,8 @@
       <option value="local">Mi red</option>
     </select>
     <nav>
-      <button id="browse"><i data-lucide="mouse-pointer-2"></i>Explorar</button
+      <button id="homeButton" title="Inicio" aria-label="Inicio"><i data-lucide="house"></i>Inicio</button
+      ><button id="browse"><i data-lucide="mouse-pointer-2"></i>Explorar</button
       ><button id="place"><i data-lucide="map-pin-plus"></i>Nodo</button
       ><button id="wire"><i data-lucide="waypoints"></i>Cable</button
       ><button id="region" aria-label="Región" title="Dibujar región">
@@ -43,6 +45,7 @@
       <i data-lucide="undo-2"></i>
     </button>
   </header>
+  <div id="home" hidden></div>
   <main>
     <section>
       <div class="coords">

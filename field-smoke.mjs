@@ -18,7 +18,7 @@ try{
  }
  await r.fulfill({json:{network,version}})
  })
- await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + '/',{waitUntil:'domcontentloaded'})
+ await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + '/#demo',{waitUntil:'domcontentloaded'})
  for(const id of ['m','n']){
  await p.click('[data-id="'+id+'"]')
  await p.click('#patchSave')

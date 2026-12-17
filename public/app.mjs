@@ -14,6 +14,7 @@ import {
   clientFields,
 } from "./model.mjs";
 import { historyDialog } from "./history.mjs";
+import { startHome } from "./home.mjs";
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -246,15 +247,12 @@ let net,
   via = [],
   route,
   previous = [];
-const project =
-  location.hash === "#local"
-    ? "local"
-    : location.hash === "#pon"
-      ? "pon"
-      : "demo";
+// The address is #project or #project/inicio (the dashboard).
+const [hashProject] = location.hash.slice(1).split("/");
+const project = ["local", "pon"].includes(hashProject) ? hashProject : "demo";
 $("project").value = project;
 $("project").onchange = (e) => {
-  location.hash = e.target.value;
+  location.hash = e.target.value + (!hashProject || location.hash.endsWith("/inicio") ? "/inicio" : "");
   location.reload();
 };
 const node = (id) => net.nodes.find((n) => n.id === id);
@@ -2893,3 +2891,27 @@ $("history").onclick = () => {
       }),
   });
 };
+
+// Inicio: the dashboard in front of the map.
+startHome({
+  get net() {
+    return net;
+  },
+  project,
+  map,
+  fit,
+  esc,
+  kinds,
+  terms,
+  colors,
+  visibleName,
+  length,
+  version: () => version,
+  focus(id) {
+    reset(id);
+    const n = node(id),
+      c = cable(id);
+    if (n) map.setView(n.pos, Math.max(map.getZoom(), 17));
+    else if (c) map.fitBounds(c.points, { padding: [60, 80] });
+  },
+});

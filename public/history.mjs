@@ -102,3 +102,15 @@ export function historyDialog({ project, popup, current, editable, restore }) {
   }
   page();
 }
+
+// Latest versions with their first changes, for the activity feed.
+export async function recentActivity(project, count = 5) {
+  const rows = (await get("/api/" + project + "/versions")).slice(0, count);
+  return Promise.all(
+    rows.map(async (r) => {
+      const v = await get("/api/" + project + "/versions/" + r.version).catch(() => null);
+      const diff = v?.previous ? changes(v.previous, v.network) : ["Primera versión guardada"];
+      return { ...r, changes: diff };
+    }),
+  );
+}
