@@ -1,0 +1,12 @@
+# Certificate from Let's Encrypt for NETORA_DOMAIN (set in .env).
+{$NETORA_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 3MB
+	}
+	reverse_proxy app:8080
+}

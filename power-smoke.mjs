@@ -1,0 +1,25 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({channel:'msedge'})
+try{
+ const p=await browser.newPage()
+ p.setDefaultTimeout(5000)
+ p.on('pageerror',console.error)
+ await p.goto('http://127.0.0.1:8080/#pon',{waitUntil:'domcontentloaded'})
+ await p.click('#power')
+ await p.selectOption('#subscriber','u')
+ console.log(await p.innerText('#estimate'))
+ const read=async()=>parseFloat((await p.innerText('.rx b')).replace(',','.'))
+ const initial=await read()
+ await p.fill('[name=tx]','4')
+ console.log(await p.innerText('#estimate'))
+ assert.equal((await read()-initial).toFixed(2),'1.00')
+ await p.click('#seePath')
+ assert.equal(await p.locator('.route-line').count(),3)
+ await p.click('#back')
+ await p.click('#pickCut')
+ await p.selectOption('#targetCable','t')
+ await p.click('#runCut')
+ assert.equal(await p.locator('.affected').count(),2)
+ console.log(await p.innerText('.impact'))
+}finally{await browser.close()}

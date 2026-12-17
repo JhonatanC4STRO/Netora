@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Netora · Red óptica</title>
+  <link rel="stylesheet" href="/leaflet.css" /><link
+    rel="stylesheet"
+    href="/style.css"
+  />
+  <link rel="stylesheet" href="/gl.css" />
+  <link rel="icon" href="data:," />
+  <header>
+    <strong><i data-lucide="network"></i>Netora</strong
+    ><select id="project" aria-label="Proyecto">
+      <option value="demo">Bogotá · Ejemplo</option>
+      <option value="pon">Bogotá · Red PON</option>
+      <option value="local">Mi red</option>
+    </select>
+    <nav>
+      <button id="browse"><i data-lucide="mouse-pointer-2"></i>Explorar</button
+      ><button id="place"><i data-lucide="map-pin-plus"></i>Nodo</button
+      ><button id="wire"><i data-lucide="waypoints"></i>Cable</button
+      ><button id="region" aria-label="Región" title="Dibujar región">
+        <i data-lucide="pentagon"></i>Región
+      </button>
+      <button id="fit" title="Centrar red" aria-label="Centrar red">
+        <i data-lucide="scan"></i>
+      </button>
+      <button id="quickTree" title="Árbol óptico" aria-label="Árbol óptico">
+        <i data-lucide="network"></i>
+      </button>
+      <button id="quickLayers" title="Capas" aria-label="Capas">
+        <i data-lucide="layers"></i>
+      </button>
+      <button id="ruler" title="Medir distancia" aria-label="Medir distancia"><i data-lucide="ruler"></i></button>
+      <button id="earth" aria-label="KML y KMZ" title="Importar o exportar KML y KMZ">KML</button>
+    </nav>
+    <span id="status">Cargando…</span>
+    <button id="account" aria-label="Cuenta"><i data-lucide="circle-user-round"></i><span id="accountName"></span></button>
+    <button id="undo" disabled title="Deshacer" aria-label="Deshacer">
+      <i data-lucide="undo-2"></i>
+    </button>
+  </header>
+  <main>
+    <section>
+      <div class="coords">
+        <span id="coords"></span><span id="zoomLevel"></span>
+      </div>
+      <div id="map"></div>
+      <div id="hint"></div>
+      <div class="bases" role="group" aria-label="Vista del mapa">
+        <button id="streets" aria-pressed="true">Mapa</button>
+        <button id="sat" aria-pressed="false">Satélite</button>
+        <button id="esri" aria-pressed="false" hidden title="Satélite con nombres de calles (Esri)">Híbrido</button>
+        <button id="osm" aria-pressed="false">OSM</button>
+      </div>
+      <form id="locate">
+        <input
+          id="location"
+          aria-label="Coordenadas o enlace"
+          placeholder="Latitud, longitud o enlace de Google Maps"
+          required
+        /><button aria-label="Ubicar"><i data-lucide="search"></i></button>
+      </form>
+      <button id="expand" aria-label="Ampliar mapa" title="Ampliar mapa">
+        <i data-lucide="maximize"></i>
+      </button>
+      <div id="tileError" role="status"></div>
+    </section>
+    <aside id="panel"></aside>
+  </main>
+  <dialog>
+    <form id="edit">
+      <h2 id="title"></h2>
+      <label
+        >Nombre<input
+          id="name"
+          required
+          maxlength="48"
+          pattern=".*\S.*" /></label
+      ><label
+        ><span id="what"></span
+        ><select id="kind"></select
+      ></label>
+      <p id="kindHelp" aria-live="polite"></p>
+      <div id="newFields"></div>
+      <div class="line">
+        <button id="cancel" type="button">Cancelar</button
+        ><button class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="/leaflet.js"></script>
+  <script src="/gl.js"></script>
+  <script src="/bridge.js"></script>
+  <script src="/icons.js"></script>
+  <script src="/config.js"></script>
+  <script type="module" src="/app.mjs"></script>
+</html>

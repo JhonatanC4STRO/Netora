@@ -1,0 +1,100 @@
+name: netora-codex
+x-db: &db-admin
+  PGHOST: db
+  PGDATABASE: netora
+  PGUSER: postgres
+  PGPASSWORD: ${DB_PASSWORD:?Genera .env como indica README}
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: netora
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d netora -h 127.0.0.1"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  # Creates tables, the netora_app role and the example projects, then exits.
+  migrate:
+    build: .
+    command: ["node", "migrate.mjs"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *db-admin
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Agrega APP_DB_PASSWORD a .env como indica README}
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGDATABASE: netora
+      PGUSER: netora_app
+      PGPASSWORD: ${APP_DB_PASSWORD}
+      ARCGIS_KEY: ${ARCGIS_KEY:-}
+      NETORA_DOMAIN: ${NETORA_DOMAIN:-}
+      NETORA_AUTH: ${NETORA_AUTH:-}
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  # Daily dump checked with pg_restore --list. Keeps BACKUP_DAYS days in ./backups.
+  backup:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *db-admin
+      BACKUP_DAYS: ${BACKUP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        umask 077
+        while true; do
+          f=/backups/netora-$$(date +%F-%H%M).dump
+          if pg_dump -Fc -f "$$f.tmp" && pg_restore --list "$$f.tmp" > /dev/null; then
+            mv "$$f.tmp" "$$f" && echo "Respaldo verificado $$f"
+          else
+            rm -f "$$f.tmp"; echo "ERROR: respaldo fallido" >&2
+          fi
+          find /backups -name 'netora-*.dump' -mtime +$${BACKUP_DAYS} -delete
+          sleep 86400
+        done
+  # Public HTTPS. Only runs with COMPOSE_PROFILES=server in .env.
+  caddy:
+    image: caddy:2
+    profiles: ["server"]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      NETORA_DOMAIN: ${NETORA_DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  data:
+  caddy_data:
+  caddy_config:

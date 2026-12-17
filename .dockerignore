@@ -1,0 +1,8 @@
+*
+!package*.json
+!public/
+!server.mjs
+!auth.mjs
+!migrate.mjs
+!admin.mjs
+!schema.sql
