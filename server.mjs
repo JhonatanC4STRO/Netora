@@ -114,7 +114,8 @@ http
     const headers = {
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "same-origin",
+      // Esri checks the key against the page origin, so cross-site requests send the origin only.
+      "Referrer-Policy": "strict-origin-when-cross-origin",
       "Content-Security-Policy":
         "default-src 'self'; worker-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://basemapstyles-api.arcgis.com https://basemaps-api.arcgis.com https://ibasemaps-api.arcgis.com https://cdn.arcgis.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://ibasemaps-api.arcgis.com https://cdn.arcgis.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     };
