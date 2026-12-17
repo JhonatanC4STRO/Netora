@@ -126,6 +126,11 @@ http
     try {
       const host = String(req.headers.host || "").toLowerCase();
       if (!local.test(host) && host !== domain) return send(403, "Dirección no permitida");
+      // Plain HTTP still arrives through the Cloudflare tunnel: send it to HTTPS, where login works.
+      if (secure && host === domain && req.headers["x-forwarded-proto"] === "http" && /^(GET|HEAD)$/.test(req.method)) {
+        res.writeHead(301, { ...headers, Location: "https://" + domain + req.url });
+        return res.end();
+      }
       const url = new URL(req.url, "http://localhost"),
         route = url.pathname;
       if (route === "/api/health") {
