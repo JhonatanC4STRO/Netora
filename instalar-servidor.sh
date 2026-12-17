@@ -37,15 +37,22 @@ for port in 80 443; do
     echo "AVISO: el puerto $port está ocupado por otro programa."
   fi
 done
-say "Construyendo e iniciando"
-mkdir -p backups
-docker compose up -d --build --wait
-docker compose ps
-if ! docker compose exec -T db psql -U postgres -d netora -Atc "SELECT 1 FROM users WHERE role = 'admin' AND NOT disabled LIMIT 1" | grep -q 1; then
-  say "Primer administrador"
+# Ask before starting containers: docker compose can consume the script's input.
+if [ ! -d backups ] || ! ls backups/netora-*.dump >/dev/null 2>&1; then
+  say "Primer administrador (se omite si ya existe uno)"
   read -rp "Correo: " email
   read -rp "Nombre: " name
-  docker compose exec -T app node admin.mjs "$email" "$name"
+fi
+say "Construyendo e iniciando"
+mkdir -p backups
+docker compose up -d --build --wait </dev/null
+docker compose ps
+if ! docker compose exec -T db psql -U postgres -d netora -Atc "SELECT 1 FROM users WHERE role = 'admin' AND NOT disabled LIMIT 1" | grep -q 1; then
+  if [ -z "${email:-}" ]; then
+    read -rp "Correo del administrador: " email
+    read -rp "Nombre: " name
+  fi
+  docker compose exec -T app node admin.mjs "$email" "$name" </dev/null
 fi
 say "Listo"
 echo "Abre https://$domain. La primera vez el certificado puede tardar un minuto."
