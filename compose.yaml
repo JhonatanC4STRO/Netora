@@ -86,10 +86,11 @@ services:
         condition: service_healthy
     environment:
       NETORA_DOMAIN: ${NETORA_DOMAIN:-}
+    # PUBLIC_BIND limits Caddy to one local address when another program uses 80/443 elsewhere.
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${PUBLIC_BIND:-0.0.0.0}:80:80"
+      - "${PUBLIC_BIND:-0.0.0.0}:443:443"
+      - "${PUBLIC_BIND:-0.0.0.0}:443:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

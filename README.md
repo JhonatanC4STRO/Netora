@@ -32,7 +32,7 @@ Requisitos:
 1. Un equipo Linux encendido de forma permanente con Docker Engine y el complemento Compose, al menos 2 GB de RAM y 10 GB libres.
 2. Un registro DNS de tipo A del dominio (por ejemplo netora.miempresa.com) hacia la IP pública de ese equipo.
 3. En un equipo propio, el router debe reenviar los puertos 80 y 443 (TCP, y 443 UDP) hacia la IP local del servidor, y el firewall debe permitirlos. Con IP pública dinámica usa un servicio de DNS dinámico.
-4. No publiques el puerto 8080. Compose solo lo abre en 127.0.0.1.
+4. No publiques el puerto 8080. Compose solo lo abre en 127.0.0.1. Si otro programa usa el 80 o el 443 en otra interfaz del equipo (por ejemplo Tailscale), agrega a .env PUBLIC_BIND con la IP local a la que reenvía el router, por ejemplo PUBLIC_BIND=192.168.1.13. Si el 8080 está ocupado, agrega PORT=8090.
 
 Copia el ZIP al servidor, descomprímelo en una carpeta nueva y ejecuta:
 
