@@ -3,7 +3,8 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-const base = "http://127.0.0.1:8080";
+// Against another stack, also set COMPOSE_PROJECT_NAME: users are created with docker compose exec.
+const base = (process.env.NETORA_URL || 'http://127.0.0.1:8080');
 const sh = (...args) => execFileSync("docker", ["compose", ...args], { encoding: "utf8" });
 const sql = (q) => sh("exec", "-T", "db", "psql", "-U", "postgres", "-d", "netora", "-Atc", q);
 const cleanup = () =>

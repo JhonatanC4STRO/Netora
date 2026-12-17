@@ -43,6 +43,7 @@ ORDER BY r.version DESC`;
 const files = {
   "/exchange.mjs":"public/exchange.mjs",
   "/account.mjs": "public/account.mjs",
+  "/history.mjs": "public/history.mjs",
   "/zip.js":"node_modules/fflate/esm/browser.js",
   "/planning.mjs": "public/planning.mjs",
   "/cartography.mjs": "public/cartography.mjs",
@@ -117,7 +118,7 @@ http
       // Esri checks the key against the page origin, so cross-site requests send the origin only.
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Content-Security-Policy":
-        "default-src 'self'; worker-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://basemapstyles-api.arcgis.com https://basemaps-api.arcgis.com https://ibasemaps-api.arcgis.com https://cdn.arcgis.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://ibasemaps-api.arcgis.com https://cdn.arcgis.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        "default-src 'self'; worker-src 'self' blob:; connect-src 'self' https://nominatim.openstreetmap.org https://tiles.openfreemap.org https://basemapstyles-api.arcgis.com https://basemaps-api.arcgis.com https://ibasemaps-api.arcgis.com https://cdn.arcgis.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com https://ibasemaps-api.arcgis.com https://cdn.arcgis.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     };
     const send = (code, data, type = json) => {
       res.writeHead(code, { ...headers, "Content-Type": type + "; charset=utf-8" });
@@ -261,6 +262,32 @@ http
           n = url.searchParams.get("n");
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || !/^[1-9]\d{0,2}$/.test(n)) return send(400, "Hilo inválido");
         return send(200, (await db.query(fiberSql, [fiber[1], id, n, id + ":" + n + ":a", id + ":" + n + ":b"])).rows);
+      }
+      // Version history: a page of versions, or one version with the one before it.
+      const versions = /^\/api\/(local|demo|pon)\/versions(?:\/(\d{1,9}))?$/.exec(route);
+      if (versions && req.method === "GET") {
+        if (!versions[2]) {
+          const before = url.searchParams.get("before");
+          if (before !== null && !/^\d{1,9}$/.test(before)) return send(400, "Versión inválida");
+          const { rows } = await db.query(
+            `SELECT r.version, r.created_at, u.name AS author,
+              jsonb_array_length(r.network->'nodes') AS nodes, jsonb_array_length(r.network->'cables') AS cables,
+              jsonb_array_length(r.network->'splices') AS splices,
+              (SELECT count(*) FROM jsonb_array_elements(r.network->'nodes') n WHERE n ? 'client')::int AS clients
+             FROM revisions r LEFT JOIN users u ON u.id = r.author
+             WHERE r.project = $1 AND ($2::integer IS NULL OR r.version < $2)
+             ORDER BY r.version DESC LIMIT 50`,
+            [versions[1], before],
+          );
+          return send(200, rows);
+        }
+        const { rows } = await db.query(
+          `SELECT r.version, r.created_at, r.network, u.name AS author FROM revisions r LEFT JOIN users u ON u.id = r.author
+           WHERE r.project = $1 AND r.version IN ($2::integer, $2::integer - 1) ORDER BY r.version DESC`,
+          [versions[1], versions[2]],
+        );
+        if (rows[0]?.version !== +versions[2]) return send(404, "Versión inexistente");
+        return send(200, { ...rows[0], previous: rows[1]?.network ?? null });
       }
       const project = /^\/api\/(local|demo|pon)$/.exec(route)?.[1];
       if (!project || !projects.includes(project)) return send(404, "Ruta inexistente");

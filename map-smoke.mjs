@@ -5,7 +5,7 @@ try{
 const p=await browser.newPage({viewport:{width:1160,height:720}})
 p.setDefaultTimeout(9000)
 p.on('pageerror',console.error)
-await p.goto('http://127.0.0.1:8080/#pon',{waitUntil:'domcontentloaded'})
+await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + '/#pon',{waitUntil:'domcontentloaded'})
 await p.click('#tree')
 await p.click('[data-step="2"]')
 for(const id of ['streets','sat']){

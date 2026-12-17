@@ -1,11 +1,11 @@
-# Netora · 0.10
+# Netora · 0.11
 
 Editor de redes de fibra óptica. Node 24, Leaflet, MapLibre y PostgreSQL 16 con PostGIS en Docker. Funciona en dos modos:
 
 - **Local**, sin dominio: responde solo en 127.0.0.1 y no pide contraseña. Es para probar en un equipo.
 - **Servidor**, con NETORA_DOMAIN en .env: Caddy publica HTTPS con certificado automático y cada persona entra con su usuario. En cuanto existe un dominio el inicio de sesión es obligatorio.
 
-Los mapas de calles y satélite se piden desde el navegador a OpenFreeMap, OpenStreetMap y Esri, y el área visitada se comunica a esos proveedores. Para mucho uso revisa la política de OpenStreetMap en https://operations.osmfoundation.org/policies/tiles/.
+Los mapas de calles y satélite se piden desde el navegador a OpenFreeMap, OpenStreetMap y Esri, y el área visitada se comunica a esos proveedores. Las direcciones escritas en el buscador se envían a Nominatim de OpenStreetMap. Para mucho uso revisa la política de OpenStreetMap en https://operations.osmfoundation.org/policies/tiles/.
 
 ## Instalar en un equipo (modo local)
 
@@ -106,6 +106,23 @@ Mapa utiliza MapLibre y datos de OpenFreeMap (https://openfreemap.org), OpenMapT
 5. Inicio de sesión, roles, HTTPS y respaldos: ver Publicar en un servidor.
 6. Pruebas: npm test, y con Edge y el piloto local node fibers-smoke.mjs y node esri-smoke.mjs. node auth-smoke.mjs requiere el piloto iniciado con NETORA_AUTH=1 docker compose up -d app. Crea usuarios @netora.test y los borra al terminar. Después vuelve al modo local con docker compose up -d app.
 
+## Clientes, ocupación, factibilidad e historial en la versión 0.11
+
+1. **Clientes.** En una caja NAP con splitter pulsa Asignar cliente nuevo, llena nombre, dirección, teléfono, contrato y plan, elige el puerto libre y pulsa el mapa donde está el cliente. Netora crea la ONU con esos datos, una acometida de 1 hilo desde la caja y conecta el puerto. En cualquier ONU, Agregar datos del cliente guarda la ficha de una instalación existente. La ficha muestra la caja y el puerto que la alimentan. El buscador del inventario encuentra clientes por nombre, dirección, teléfono o contrato, y el CSV incluye esas columnas.
+2. **Puertos reservados.** En el splitter pulsa una salida libre y Reservar puerto, con una nota opcional. Se ve en amarillo, no se ofrece para conectar y Liberar puerto la devuelve.
+3. **Ocupación en el mapa.** Cada caja NAP con splitter muestra cuántas salidas libres le quedan: verde con holgura, naranja con una cuarta parte o menos, rojo sin puertos. Se oculta desde Capas del mapa · Ocupación de cajas NAP.
+4. **Factibilidad.** Escribe una dirección o unas coordenadas en el buscador del mapa, o haz clic derecho en un punto, y pulsa Factibilidad aquí. Se listan las cajas a menos de 100 a 1000 m, primero las que tienen puertos libres, con distancia en línea recta. Asignar cliente lo crea en ese punto. En Colombia OpenStreetMap suele ubicar la calle pero no siempre el número de la casa: confirma el punto en el mapa, o usa clic derecho.
+5. **Historial de versiones.** El botón del reloj lista cada versión guardada con fecha, autor y totales. Al elegir una se ve qué cambió respecto a la anterior. Restaurar esta versión guarda una copia nueva, así que no se pierde nada y se puede deshacer. Las personas con rol lector solo consultan.
+6. Pruebas: npm test incluye clients.test.mjs. Las pruebas del navegador escriben en la base, así que conviene correrlas contra una copia aparte:
+
+```bash
+PORT=8097 docker compose -p netora-test up -d --build --wait db migrate app
+NETORA_URL=http://127.0.0.1:8097 node clients-smoke.mjs
+docker compose -p netora-test down -v
+```
+
+Todas las pruebas *-smoke.mjs aceptan NETORA_URL. auth-smoke.mjs necesita además COMPOSE_PROJECT_NAME=netora-test y la copia iniciada con NETORA_AUTH=1.
+
 ## Datos y mantenimiento
 
 Se guarda una instantánea JSONB de cada versión. La vista cable_routes calcula las longitudes geográficas de la última versión en metros. Las distancias del navegador son aproximadas y no incluyen reservas. Las revisiones crecen con cada cambio y el límite del editor es de dos millones de caracteres por solicitud. Para redes pequeñas de prueba. El ZIP contiene código y datos de ejemplo, excluye el contenido de la base local.
@@ -131,7 +148,7 @@ Para detener usa docker compose stop. Para actualizar vuelve a ejecutar docker c
 
 Ejecuta npm ci y npm test con Node 24. La prueba opcional node smoke.mjs requiere Edge, el piloto en el puerto 8080 y los datos de demostración originales. Modifica el ejemplo, genera revisiones y deshace las altas temporales.
 
-1. Añadir puertos PON y ONU, DIO y múltiples splitters por caja. Hoy se sigue la continuidad física de un hilo hasta un extremo libre, sin inferir servicio activo.
+1. Añadir puertos PON de la OLT, DIO, múltiples splitters por caja y reservas a mitad de tramo. Hoy se sigue la continuidad física de un hilo hasta un extremo libre, sin inferir servicio activo.
 2. Separar inventario en tablas, índices espaciales y cambios incrementales. Llevar fusiones, puertos y carpetas al intercambio KML.
 3. Multiempresa con aislamiento por ISP, y copias automáticas fuera del servidor.
 4. Validar con una zona real antes de integrar OLT y ERP.

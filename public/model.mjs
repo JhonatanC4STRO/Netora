@@ -172,6 +172,8 @@ export function validate(net) {
   for (const n of nodes) {
     check(kinds.includes(n.kind) && point(n.pos));
     positions.set(n.id, n.pos);
+    if (n.client !== undefined)
+      check(n.kind === "ONU" && validClient(n.client), "Datos del cliente inválidos");
   }
   const byId = new Map();
   for (const c of cables) {
@@ -239,7 +241,28 @@ export function validate(net) {
       check(local.has(k) && !used.has(k), "Puerto incompatible u ocupado");
       used.add(k);
     }
+    // A reserved output stays empty until it is released.
+    if (n.reserved === undefined) continue;
+    check(
+      n.reserved && typeof n.reserved === "object" && !Array.isArray(n.reserved),
+      "Reserva de puerto inválida",
+    );
+    for (const [i, r] of Object.entries(n.reserved)) {
+      check(
+        /^[1-9]\d*$/.test(i) &&
+          +i < n.ports.length &&
+          r &&
+          typeof r === "object" &&
+          Object.keys(r).every((k) => k === "note") &&
+          (r.note === undefined ||
+            (typeof r.note === "string" && r.note.length <= 200)),
+        "Reserva de puerto inválida",
+      );
+      check(n.ports[i] === null, "El puerto P" + i + " de " + n.name + " está reservado");
+    }
   }
+  for (const n of nodes)
+    check(n.reserved === undefined || n.ports !== undefined, "Reserva de puerto inválida");
   for (const pair of splices) {
     check(Array.isArray(pair) && pair.length === 2);
     const locations = pair.map((k) => {
@@ -281,6 +304,111 @@ export function validate(net) {
       );
     }
   }
+}
+// Subscriber data kept on the ONU. Only name is required.
+export const clientFields = [
+  ["name", "Nombre o razón social", 80],
+  ["address", "Dirección", 160],
+  ["phone", "Teléfono", 40],
+  ["contract", "Contrato o código", 40],
+  ["plan", "Plan", 60],
+  ["note", "Notas", 300],
+];
+function validClient(c) {
+  if (!c || typeof c !== "object" || Array.isArray(c)) return false;
+  const limits = new Map(clientFields.map(([k, , max]) => [k, max]));
+  return (
+    typeof c.name === "string" &&
+    !!c.name.trim() &&
+    Object.entries(c).every(
+      ([k, v]) => limits.has(k) && typeof v === "string" && v.length <= limits.get(k),
+    )
+  );
+}
+// Splitter outputs of a box: connected, reserved and free.
+export function usage(n) {
+  if (!n.ports) return null;
+  const outputs = n.ports.length - 1,
+    connected = n.ports.slice(1).filter(Boolean).length,
+    reserved = Object.keys(n.reserved ?? {}).length,
+    free = outputs - connected - reserved;
+  return {
+    outputs,
+    connected,
+    reserved,
+    free,
+    level: free === 0 ? "full" : free <= Math.max(1, Math.floor(outputs / 4)) ? "low" : "ok",
+  };
+}
+// Free outputs, in order, that can take a new subscriber.
+export function freePorts(n) {
+  return (n.ports ?? []).flatMap((k, i) => (i && !k && !n.reserved?.[i] ? [i] : []));
+}
+export function meters(p, q) {
+  const r = Math.PI / 180,
+    a =
+      Math.sin(((q[0] - p[0]) * r) / 2) ** 2 +
+      Math.cos(p[0] * r) * Math.cos(q[0] * r) * Math.sin(((q[1] - p[1]) * r) / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.sqrt(a));
+}
+// Boxes with a splitter near a point, nearest first. Straight-line distance.
+export function feasibility(net, pos, radius) {
+  return net.nodes
+    .filter((n) => n.kind === "NAP" && n.ports)
+    .map((n) => ({ node: n, distance: meters(pos, n.pos), ...usage(n) }))
+    .filter((b) => b.distance <= radius)
+    .sort((a, b) => (b.free > 0) - (a.free > 0) || a.distance - b.distance);
+}
+// Readable summary of what changed between two versions of a network.
+export function changes(before, after) {
+  const out = [],
+    label = { nodes: "Nodo", cables: "Cable" };
+  for (const key of ["nodes", "cables"]) {
+    const old = new Map(before[key].map((x) => [x.id, x])),
+      now = new Map(after[key].map((x) => [x.id, x]));
+    for (const [id, x] of now) {
+      const y = old.get(id);
+      if (!y) {
+        out.push(label[key] + " agregado: " + x.name);
+        continue;
+      }
+      const what = [];
+      if (x.name !== y.name) what.push("nombre (antes " + y.name + ")");
+      if (String(x.pos ?? x.points) !== String(y.pos ?? y.points))
+        what.push(key === "nodes" ? "ubicación" : "recorrido");
+      if (JSON.stringify(x.ports) !== JSON.stringify(y.ports)) what.push("puertos del splitter");
+      if (JSON.stringify(x.reserved) !== JSON.stringify(y.reserved)) what.push("reservas de puertos");
+      if (JSON.stringify(x.adapters) !== JSON.stringify(y.adapters)) what.push("adaptadores");
+      if (JSON.stringify(x.client) !== JSON.stringify(y.client)) what.push("datos del cliente");
+      if (JSON.stringify(x.marks) !== JSON.stringify(y.marks)) what.push("estado de hilos");
+      const shown = ["name", "pos", "points", "ports", "reserved", "adapters", "client", "marks"];
+      const rest = (z) =>
+        JSON.stringify(
+          Object.keys(z)
+            .filter((k) => !shown.includes(k) && z[k] != null)
+            .sort()
+            .map((k) => [k, z[k]]),
+        );
+      if (rest(x) !== rest(y)) what.push("ficha");
+      if (what.length) out.push(label[key] + " " + x.name + ": " + what.join(", "));
+    }
+    for (const [id, y] of old) if (!now.has(id)) out.push(label[key] + " eliminado: " + y.name);
+  }
+  const pairs = (n) => new Set(n.splices.map((p) => [...p].sort().join("|")));
+  const a = pairs(before),
+    b = pairs(after),
+    added = [...b].filter((k) => !a.has(k)).length,
+    removed = [...a].filter((k) => !b.has(k)).length;
+  if (added) out.push(added + (added === 1 ? " fusión nueva" : " fusiones nuevas"));
+  if (removed) out.push(removed + (removed === 1 ? " fusión separada" : " fusiones separadas"));
+  for (const [key, text] of [
+    ["regions", "Regiones"],
+    ["folders", "Carpetas"],
+    ["palettes", "Códigos de color"],
+  ])
+    if (JSON.stringify(before[key] ?? []) !== JSON.stringify(after[key] ?? []))
+      out.push(text + " modificadas");
+  return out;
 }
 export function pon() {
   const n = demo();

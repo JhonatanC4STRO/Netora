@@ -24,7 +24,7 @@ try {
     }
     await r.fulfill({ json: { network, version } });
   });
-  await p.goto("http://127.0.0.1:8080/", { waitUntil: "domcontentloaded" });
+  await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + "/", { waitUntil: "domcontentloaded" });
   const saved = (n) =>
     p.waitForFunction(
       (n) => document.querySelector("#status").textContent.endsWith("v" + n),

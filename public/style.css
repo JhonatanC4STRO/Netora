@@ -1179,3 +1179,115 @@ button.strand:hover {
     display: none;
   }
 }
+/* Free outputs of a NAP box on its map marker (Leaflet positions .pin absolutely). */
+.pin .load {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 10px;
+  border: 2px solid white;
+  font: 700 11px/15px system-ui, sans-serif;
+  text-align: center;
+  color: white;
+  box-shadow: 0 1px 4px #10244055;
+}
+.load.ok,
+.nearBox.ok b::before {
+  background: #15964b;
+}
+.load.low,
+.nearBox.low b::before {
+  background: #e08a00;
+}
+.load.full,
+.nearBox.full b::before {
+  background: #d92d3a;
+}
+.ports .reserved {
+  background: #fff4d6;
+  border-color: #e0a100;
+  color: #6b4a00;
+}
+.clientCard {
+  border: 1px solid #d8dee8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 12px 0;
+}
+.clientCard p {
+  margin: 4px 0;
+}
+.clientCard p b {
+  display: block;
+  font-size: 11px;
+  color: #5a6678;
+  font-weight: 600;
+}
+.verdict {
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.verdict.ok {
+  background: #e6f5ec;
+  color: #0d6634;
+}
+.verdict.full {
+  background: #fdecee;
+  color: #9b1c27;
+}
+.nearBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e9f0;
+}
+.nearBox b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nearBox b::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.nearBox span {
+  color: #5a6678;
+  flex: 1;
+}
+.foundPlace p {
+  margin: 0 0 8px;
+  max-width: 240px;
+}
+.history .versions {
+  max-height: 40vh;
+  overflow: auto;
+  margin-bottom: 10px;
+}
+.history .versions .item {
+  flex-wrap: wrap;
+}
+.history .versions .item em {
+  flex-basis: 100%;
+  margin-left: 0;
+  font-size: 12px;
+}
+.history .versions [aria-pressed="true"] {
+  outline: 2px solid #1468fb;
+}
+.history ul {
+  padding-left: 18px;
+  max-height: 30vh;
+  overflow: auto;
+}
+.calc textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}

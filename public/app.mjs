@@ -8,7 +8,12 @@ import {
   fiberStates,
   unavailable,
   fiberHistory,
+  usage,
+  freePorts,
+  feasibility,
+  clientFields,
 } from "./model.mjs";
+import { historyDialog } from "./history.mjs";
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -38,15 +43,27 @@ $("locate").onsubmit = (e) => {
     .value.replace(/%2c/gi, ",")
     .match(/(?:^|@|=|\s)(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
   if (!pair || Math.abs(+pair[1]) > 85 || Math.abs(+pair[2]) > 180) {
-    $("location").setCustomValidity(
-      "Usa latitud, longitud o un enlace con coordenadas visibles.",
-    );
-    $("location").reportValidity();
+    const query = $("location").value.trim();
+    $("location").disabled = true;
+    geocode(query)
+      .then((hit) => {
+        if (hit) return found(hit.pos, hit.label);
+        $("location").setCustomValidity(
+          "No se encontró esa dirección. Prueba con ciudad, o usa latitud y longitud.",
+        );
+      })
+      .catch(() =>
+        $("location").setCustomValidity(
+          "El buscador de direcciones no respondió. Usa latitud y longitud.",
+        ),
+      )
+      .finally(() => {
+        $("location").disabled = false;
+        $("location").reportValidity();
+      });
     return;
   }
-  const pos = [+pair[1], +pair[2]];
-  map.setView(pos, 17, { animate: false });
-  L.popup().setLatLng(pos).setContent(pos.join(", ")).openOn(map);
+  found([+pair[1], +pair[2]]);
 };
 $("expand").onclick = () => {
   const large = document.body.classList.toggle("expanded");
@@ -292,6 +309,8 @@ let folderId = null,
   regionDraft = null;
 const hiddenLayers = new Set();
 let simulation = null;
+// New subscriber waiting for its position on the map: { box, port, client }.
+let pendingClient = null;
 function reset(id, tool = "browse") {
   if (busy) return;
   regionDraft = null;
@@ -421,7 +440,8 @@ map.on("click", (e) => {
     render();
     return;
   }
-  if (mode === "place") create(pos);
+  if (mode === "client") placeClient(pos);
+  else if (mode === "place") create(pos);
   else if (start) {
     via.push(pos);
     render();
@@ -444,6 +464,7 @@ function inventory() {
       [net.nodes, "Nodos"],
       [net.cables, "Cables"],
       [net.splices, "Fusiones"],
+      [net.nodes.filter((n) => n.client), "Clientes"],
     ]
       .map(([a, t]) => "<div><b>" + a.length + "</b>" + t + "</div>")
       .join("") +
@@ -454,12 +475,17 @@ function inventory() {
         (x) =>
           '<button class="item" data-id="' +
           x.id +
+          '" data-search="' +
+          esc(
+            [visibleName(x), ...Object.values(x.client ?? {})].join(" ").toLowerCase(),
+          ).replaceAll('"', "&quot;") +
           '">' +
           icon(x.kind ? icons[kinds.indexOf(x.kind)] : "waypoints") +
           "<span>" +
           name(x.id) +
+          (x.client && x.client.name !== x.name ? " · " + esc(x.client.name) : "") +
           "</span><em>" +
-          (x.kind ? terms[x.kind][0] : x.count + " FO") +
+          (x.kind ? (x.client ? "Cliente" : terms[x.kind][0]) : x.count + " FO") +
           "</em></button>",
       )
       .join("") +
@@ -580,7 +606,9 @@ function render() {
   for (const t of ["browse", "place", "wire", "region"])
     $(t).classList.toggle("primary", mode === t);
   $("hint").textContent =
-    mode === "place"
+    mode === "client"
+      ? "Pulsa el mapa donde está el cliente · Esc para cancelar"
+      : mode === "place"
       ? "Pulsa el mapa para colocar el nodo"
       : mode === "wire"
         ? start
@@ -634,6 +662,7 @@ function render() {
       continue;
     const lost = simulation?.lost.has(n.id);
     const i = kinds.indexOf(n.kind);
+    const load = n.kind === "NAP" && !hiddenLayers.has("occupancy") ? usage(n) : null;
     L.marker(n.pos, {
       interactive: !regionDraft,
       draggable: selected === n.id && mode === "browse",
@@ -652,11 +681,14 @@ function render() {
           colors[i] +
           '">' +
           icon(lost ? "unplug" : icons[i]) +
-          "</div>",
+          "</div>" +
+          (load
+            ? '<b class="load ' + load.level + '">' + load.free + "</b>"
+            : ""),
       }),
     })
       .addTo(layer)
-      .bindTooltip(name(n.id), {
+      .bindTooltip(name(n.id) + (load ? " · " + load.free + " de " + load.outputs + " libres" : "") + (n.client && n.client.name !== n.name ? " · " + esc(n.client.name) : ""), {
         permanent:
           lost ||
           (!hiddenLayers.has("labels") &&
@@ -704,6 +736,7 @@ function render() {
             '">' +
             icon("unplug") +
             name(id) +
+            (node(id).client ? " · " + esc(node(id).client.name) : "") +
             "</button>",
         )
         .join("");
@@ -759,9 +792,9 @@ function render() {
         .querySelectorAll(".item")
         .forEach(
           (b) =>
-            (b.hidden = !b.textContent
-              .toLowerCase()
-              .includes(e.target.value.toLowerCase())),
+            (b.hidden = !(b.dataset.search ?? b.textContent.toLowerCase()).includes(
+              e.target.value.toLowerCase(),
+            )),
         );
   document.querySelectorAll("[data-id]").forEach(
     (b) =>
@@ -1214,6 +1247,7 @@ function optical(x) {
         '<button id="power" class="primary">Presupuesto óptico</button>',
       );
     $("power").onclick = () => powerPanel(x.id);
+    clientCard(x);
   }
   if (!x) {
     const boxes = net.nodes.filter((n) => n.ports);
@@ -1289,14 +1323,16 @@ function optical(x) {
     all = ends(net, x.id),
     taken = unavailable(net);
   const label = (k) => esc(all.find((t) => t.key === k).label);
+  const use = usage(x);
   tools.insertAdjacentHTML(
     "afterend",
     '<div class="split"><small>SPLITTER 1:' +
       (p.length - 1) +
       "</small><h3>" +
-      p.slice(1).filter(Boolean).length +
+      use.connected +
       " ocupados · " +
-      p.slice(1).filter((k) => !k).length +
+      (use.reserved ? use.reserved + " reservados · " : "") +
+      use.free +
       ' libres</h3><div class="ports">' +
       p
         .map(
@@ -1304,15 +1340,22 @@ function optical(x) {
             '<button data-port="' +
             i +
             '" class="' +
-            (k ? "linked" : "") +
+            (k ? "linked" : x.reserved?.[i] ? "reserved" : "") +
             '" title="' +
-            (k ? label(k).replaceAll('"', "&quot;") : "Libre") +
+            (k
+              ? label(k).replaceAll('"', "&quot;")
+              : x.reserved?.[i]
+                ? ("Reservado " + (x.reserved[i].note ?? "")).trim().replaceAll('"', "&quot;")
+                : "Libre") +
             '">' +
             (i ? "P" + i : "Entrada · " + (k ? label(k) : "Sin conectar")) +
             "</button>",
         )
         .join("") +
       '</div><div id="assign"></div>' +
+      (x.kind === "NAP" && editable && use.free
+        ? '<button class="primary" id="newClient">Asignar cliente nuevo</button>'
+        : "") +
       (!p.some(Boolean)
         ? '<button id="uninstall">Retirar splitter</button>'
         : "") +
@@ -1320,7 +1363,12 @@ function optical(x) {
   );
   if ($("uninstall"))
     $("uninstall").onclick = () =>
-      save((d) => delete d.nodes.find((n) => n.id === x.id).ports, x.id);
+      save((d) => {
+        const n = d.nodes.find((n) => n.id === x.id);
+        delete n.ports;
+        delete n.reserved;
+      }, x.id);
+  if ($("newClient")) $("newClient").onclick = () => clientDialog({ box: x });
   document.querySelectorAll("[data-port]").forEach(
     (btn) =>
       (btn.onclick = () => {
@@ -1328,6 +1376,21 @@ function optical(x) {
         document
           .querySelectorAll("[data-port]")
           .forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        if (i && !p[i] && x.reserved?.[i]) {
+          $("assign").innerHTML =
+            "<p>Salida " +
+            i +
+            " reservada" +
+            (x.reserved[i].note ? ": " + esc(x.reserved[i].note) : "") +
+            '</p><button id="release">Liberar puerto</button>';
+          $("release").onclick = () =>
+            save((d) => {
+              const n = d.nodes.find((n) => n.id === x.id);
+              delete n.reserved[i];
+              if (!Object.keys(n.reserved).length) delete n.reserved;
+            }, x.id);
+          return;
+        }
         $("assign").innerHTML =
           "<label>" +
           (i ? "Salida " + i : "Entrada") +
@@ -1339,8 +1402,18 @@ function optical(x) {
                 '<option value="' + t.key + '">' + esc(t.label) + "</option>",
             )
             .join("") +
-          '</select></label><button id="plug">Aplicar</button>';
+          '</select></label><button id="plug">Aplicar</button>' +
+          (i && !p[i]
+            ? '<label>Nota de la reserva<input id="reserveNote" maxlength="200" placeholder="Opcional"></label><button id="reservePort">Reservar puerto</button>'
+            : "");
         $("strand").value = p[i] || "";
+        if ($("reservePort"))
+          $("reservePort").onclick = () =>
+            save((d) => {
+              const n = d.nodes.find((n) => n.id === x.id),
+                note = $("reserveNote").value.trim();
+              (n.reserved ??= {})[i] = note ? { note } : {};
+            }, x.id);
         $("plug").onclick = () =>
           save(
             (d) =>
@@ -1519,6 +1592,7 @@ function layerMenu() {
   const options = [
     ...kinds.map((k) => [k, terms[k][0]]),
     ["cables", "Cables"],
+    ["occupancy", "Ocupación de cajas NAP"],
     ["regions", "Regiones"],
     ["labels", "Etiquetas"],
   ];
@@ -2183,8 +2257,8 @@ function downloadFile(filename,content,type){
  setTimeout(()=>URL.revokeObjectURL(a.href),3000)
 }
 function reportCSV(nodes,cables,filename){
- const rows=[['Nombre','Tipo','Carpeta','Latitud','Longitud','Hilos','Hilos por tubo','Propietario','Fabricante','Tipo de cable','Metros con reservas','COP por metro','Subtotal COP']]
- for(const n of nodes)rows.push([visibleName(n),terms[n.kind][0],folderPath(n.folder),...n.pos])
+ const rows=[['Nombre','Tipo','Carpeta','Latitud','Longitud','Hilos','Hilos por tubo','Propietario','Fabricante','Tipo de cable','Metros con reservas','COP por metro','Subtotal COP','Cliente','Dirección','Teléfono','Contrato','Plan']]
+ for(const n of nodes)rows.push([visibleName(n),terms[n.kind][0],folderPath(n.folder),...n.pos,...(n.client?['','','','','','','','',n.client.name,n.client.address,n.client.phone,n.client.contract,n.client.plan]:[])])
  for(const {c,m} of cables)rows.push([c.name,'Cable',folderPath(c.folder),'','',c.count,c.tube??defaultTube(c.count),c.owner,c.maker,c.product,m,c.price??'Sin precio',c.price==null?'':Math.round(m*c.price)])
  rows.push(['Subtotal de material','','','','','','','','','',cables.reduce((s,t)=>s+t.m,0),'',Math.round(cables.reduce((s,t)=>s+t.m*(t.c.price??0),0))])
  downloadFile(filename+'-inventario.csv',csv(rows),'text/csv;charset=utf-8')
@@ -2536,3 +2610,286 @@ function paletteDialog() {
     (b) => (b.onclick = () => open(list.find((p) => p.id === b.dataset.palette))),
   );
 }
+
+// Address search with OpenStreetMap Nominatim, biased to the visible area.
+async function geocode(q) {
+  const b = map.getBounds();
+  const res = await fetch(
+    "https://nominatim.openstreetmap.org/search?" +
+      new URLSearchParams({
+        q,
+        format: "jsonv2",
+        limit: "1",
+        "accept-language": "es",
+        viewbox: [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()].join(","),
+      }),
+  );
+  if (!res.ok) throw Error("geocoder " + res.status);
+  const [hit] = await res.json();
+  return hit && { pos: [+hit.lat, +hit.lon], label: hit.display_name };
+}
+// Show a searched place with a shortcut to check service availability there.
+function found(pos, label = pos.map((v) => v.toFixed(6)).join(", ")) {
+  map.setView(pos, 17, { animate: false });
+  const box = document.createElement("div");
+  box.className = "foundPlace";
+  box.innerHTML = "<p>" + esc(label) + '</p><button class="primary">Factibilidad aquí</button>';
+  const pop = L.popup().setLatLng(pos).setContent(box).openOn(map);
+  box.querySelector("button").onclick = () => {
+    map.closePopup(pop);
+    if (net) feasibilityDialog(pos, label);
+  };
+}
+map.on("contextmenu", (e) => {
+  if (net && !busy && mode === "browse") found([e.latlng.lat, e.latlng.lng]);
+});
+function feasibilityDialog(pos, label) {
+  const d = popup("Factibilidad");
+  d.classList.add("feasibility");
+  d.insertAdjacentHTML(
+    "beforeend",
+    "<p>" +
+      esc(label) +
+      '</p><label>Radio de búsqueda<select id="radius">' +
+      [100, 200, 300, 500, 1000]
+        .map((r) => '<option value="' + r + '"' + (r === 300 ? " selected" : "") + ">" + r + " m</option>")
+        .join("") +
+      '</select></label><div id="boxes"></div><p>Distancia en línea recta desde la caja. La acometida real suele ser más larga.</p>',
+  );
+  const circle = L.circle(pos, {
+    radius: 300,
+    color: "#1763d5",
+    weight: 1,
+    fillOpacity: 0.06,
+    interactive: false,
+  }).addTo(map);
+  const closed = d.onclose;
+  d.onclose = () => {
+    circle.remove();
+    closed();
+  };
+  const draw = () => {
+    const r = +$("radius").value,
+      boxes = feasibility(net, pos, r),
+      open = boxes.filter((b) => b.free > 0).length;
+    circle.setRadius(r);
+    $("boxes").innerHTML =
+      (open
+        ? '<p class="verdict ok"><b>Factible</b> · ' +
+          open +
+          (open === 1 ? " caja con puertos libres" : " cajas con puertos libres") +
+          "</p>"
+        : boxes.length
+          ? '<p class="verdict full"><b>Sin puertos libres</b> en las cajas cercanas</p>'
+          : '<p class="verdict full"><b>No factible</b> · no hay cajas NAP con splitter a menos de ' +
+            r +
+            " m</p>") +
+      boxes
+        .map(
+          (b) =>
+            '<div class="nearBox ' +
+            b.level +
+            '"><b>' +
+            name(b.node.id) +
+            "</b><span>" +
+            Math.round(b.distance) +
+            " m · " +
+            b.free +
+            " de " +
+            b.outputs +
+            " libres" +
+            (b.reserved ? " · " + b.reserved + " reservados" : "") +
+            '</span><button data-near="' +
+            b.node.id +
+            '">Ver</button>' +
+            (editable && b.free
+              ? '<button class="primary" data-take="' + b.node.id + '">Asignar cliente</button>'
+              : "") +
+            "</div>",
+        )
+        .join("");
+    d.querySelectorAll("[data-near]").forEach(
+      (el) =>
+        (el.onclick = () => {
+          d.close();
+          reset(el.dataset.near);
+          map.setView(node(el.dataset.near).pos, 18);
+        }),
+    );
+    d.querySelectorAll("[data-take]").forEach(
+      (el) =>
+        (el.onclick = () => {
+          d.close();
+          clientDialog({
+            box: node(el.dataset.take),
+            pos,
+            client: /\d+\.\d+, -?\d/.test(label) ? {} : { address: label.slice(0, 160) },
+          });
+        }),
+    );
+  };
+  $("radius").onchange = draw;
+  draw();
+  map.fitBounds(circle.getBounds(), { padding: [40, 40] });
+}
+function clientInputs(c = {}) {
+  return clientFields
+    .map(
+      ([k, label, max]) =>
+        "<label>" +
+        label +
+        (k === "note"
+          ? '<textarea id="client_' + k + '" maxlength="' + max + '" rows="2">' + esc(c[k] ?? "") + "</textarea>"
+          : '<input id="client_' +
+            k +
+            '" maxlength="' +
+            max +
+            '"' +
+            (k === "name" ? " required" : "") +
+            (k === "phone" ? ' type="tel"' : "") +
+            ' value="' +
+            esc(c[k] ?? "").replaceAll('"', "&quot;") +
+            '">') +
+        "</label>",
+    )
+    .join("");
+}
+function readClient() {
+  const c = {};
+  for (const [k] of clientFields) {
+    const v = $("client_" + k).value.trim();
+    if (v) c[k] = v;
+  }
+  return c;
+}
+// New subscriber on a free output: ONU, 1-fiber drop cable and the splitter port.
+function clientDialog({ box, pos = null, client = {} }) {
+  const ports = freePorts(box);
+  if (!ports.length) {
+    alert("La caja no tiene puertos libres.");
+    return;
+  }
+  const d = popup("Nuevo cliente");
+  d.insertAdjacentHTML(
+    "beforeend",
+    '<form id="clientForm"><p>' +
+      name(box.id) +
+      " · " +
+      ports.length +
+      (ports.length === 1 ? " puerto libre" : " puertos libres") +
+      "</p>" +
+      clientInputs(client) +
+      '<label>Puerto de la caja<select id="clientPort">' +
+      ports.map((i) => '<option value="' + i + '">P' + i + "</option>").join("") +
+      "</select></label><p>" +
+      (pos
+        ? "Se creará la ONU en el punto buscado y una acometida de 1 hilo desde la caja."
+        : "Después pulsa el mapa donde está el cliente. Se creará la ONU y una acometida de 1 hilo desde la caja.") +
+      '</p><button class="primary">' +
+      (pos ? "Crear cliente" : "Elegir ubicación en el mapa") +
+      "</button></form>",
+  );
+  $("clientForm").onsubmit = (e) => {
+    e.preventDefault();
+    pendingClient = { box: box.id, port: +$("clientPort").value, client: readClient() };
+    d.close();
+    if (pos) placeClient(pos);
+    else {
+      reset(box.id, "client");
+      revealPanel();
+    }
+  };
+}
+function placeClient(pos) {
+  const pc = pendingClient;
+  pendingClient = null;
+  if (!pc) return reset();
+  const onu = crypto.randomUUID(),
+    drop = crypto.randomUUID();
+  save((n) => {
+    const b = n.nodes.find((v) => v.id === pc.box);
+    n.nodes.push({
+      id: onu,
+      name: pc.client.name.slice(0, 48),
+      kind: "ONU",
+      pos,
+      folder: b.folder ?? null,
+      client: pc.client,
+    });
+    n.cables.push({
+      id: drop,
+      name: ("Acometida " + pc.client.name).slice(0, 48),
+      a: b.id,
+      b: onu,
+      count: 1,
+      folder: b.folder ?? null,
+      points: [b.pos, pos],
+    });
+    b.ports[pc.port] = drop + ":1:a";
+  }, onu);
+}
+// Subscriber data on the ONU panel, and the box output that feeds it.
+function clientCard(x) {
+  const c = x.client,
+    feeds = ends(net, x.id)
+      .map(({ key }) => trace(net, key).steps[0])
+      .filter((s) => s?.idx > 0)
+      .map((s) => name(s.to) + " · P" + s.idx);
+  $("power").insertAdjacentHTML(
+    "afterend",
+    '<div class="clientCard"><small>CLIENTE</small>' +
+      (c
+        ? clientFields
+            .filter(([k]) => c[k])
+            .map(([k, label]) => "<p><b>" + label + "</b>" + esc(c[k]) + "</p>")
+            .join("")
+        : "<p>Sin datos del cliente.</p>") +
+      (feeds.length ? "<p><b>Conectado a</b>" + feeds.join(", ") + "</p>" : "") +
+      (editable
+        ? '<button id="editClient">' +
+          (c ? "Editar datos" : "Agregar datos del cliente") +
+          "</button>"
+        : "") +
+      "</div>",
+  );
+  if (!$("editClient")) return;
+  $("editClient").onclick = () => {
+    const d = popup("Datos del cliente");
+    d.insertAdjacentHTML(
+      "beforeend",
+      '<form id="clientForm"><p>' +
+        name(x.id) +
+        "</p>" +
+        clientInputs(c ?? { name: x.name }) +
+        '<button class="primary">Guardar</button>' +
+        (c ? '<button type="button" id="dropClient">Quitar datos del cliente</button>' : "") +
+        "</form>",
+    );
+    $("clientForm").onsubmit = (e) => {
+      e.preventDefault();
+      const data = readClient();
+      d.close();
+      save((n) => (n.nodes.find((v) => v.id === x.id).client = data), x.id);
+    };
+    if ($("dropClient"))
+      $("dropClient").onclick = () => {
+        if (!confirm("¿Quitar los datos del cliente? La ONU y su acometida se conservan.")) return;
+        d.close();
+        save((n) => delete n.nodes.find((v) => v.id === x.id).client, x.id);
+      };
+  };
+}
+$("history").onclick = () => {
+  if (!net || busy) return;
+  historyDialog({
+    project,
+    popup,
+    editable,
+    current: () => version,
+    restore: (network) =>
+      save((n) => {
+        for (const k of Object.keys(n)) delete n[k];
+        Object.assign(n, structuredClone(network));
+      }),
+  });
+};

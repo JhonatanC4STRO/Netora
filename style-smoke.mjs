@@ -8,7 +8,7 @@ try {
   p.on("console", (m) => {
     if (m.type() === "error") console.log(m.text().slice(0, 250));
   });
-  await p.goto("http://127.0.0.1:8080/#pon", { waitUntil: "domcontentloaded" });
+  await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + "/#pon", { waitUntil: "domcontentloaded" });
   const shot = async (key) => {
     await p.waitForSelector("#map[data-ready]",{timeout:24000});
     if (process.env.MAP_PREVIEW)

@@ -5,7 +5,7 @@ try {
   const p = await browser.newPage();
   p.setDefaultTimeout(5000);
   p.on("pageerror", console.error);
-  await p.goto("http://127.0.0.1:8080/", { waitUntil: "domcontentloaded" });
+  await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + "/", { waitUntil: "domcontentloaded" });
   await p.click('[data-id="u"]');
   await p.click("#trace");
   assert.match(await p.innerText(".path"), /Central Norte/);
