@@ -21,6 +21,7 @@ const map = L.map("map", {
 }).setView([4.657, -74.061], 15);
 L.control.zoom({ position: "bottomright" }).addTo(map);
 L.control.scale({ imperial: false }).addTo(map);
+map.attributionControl.setPrefix(false);
 function coordinates(pos) {
   $("coords").textContent =
     "Lat: " + pos.lat.toFixed(6) + "   /   Lng: " + pos.lng.toFixed(6);
@@ -90,11 +91,34 @@ const esri = window.NETORA_ARCGIS
       style:
         "https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery?language=es&token=" +
         encodeURIComponent(window.NETORA_ARCGIS),
-      attributionControl: { customAttribution: "Powered by Esri" },
+      attributionControl: {
+        customAttribution:
+          'Powered by Esri · <a href="https://goto.arcgisonline.com/maps/World_Imagery">Esri World Imagery</a> · Vantor, Earthstar Geographics y colaboradores',
+      },
     })
   : null;
 const bases = { streets, sat: satellite, osm: tiles, ...(esri ? { esri } : {}) };
 $("esri").hidden = !esri;
+// Esri asks to credit the imagery sources. They come from the style itself, as plain text.
+let esriCredit = "";
+function creditEsri() {
+  const gl = esri?.getMaplibreMap();
+  if (!gl?.isStyleLoaded()) return;
+  const text = [
+    ...new Set(
+      Object.keys(gl.getStyle().sources)
+        .map((id) => gl.getSource(id)?.attribution)
+        .filter(Boolean)
+        .map((a) => new DOMParser().parseFromString(a, "text/html").body.textContent.trim()),
+    ),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  if (!text || text === esriCredit) return;
+  map.attributionControl.removeAttribution(esc(esriCredit));
+  esriCredit = text;
+  if (map.hasLayer(esri)) map.attributionControl.addAttribution(esc(esriCredit));
+}
 // The search box starts after the map buttons, whose width depends on the views offered.
 new ResizeObserver(([e]) =>
   document.documentElement.style.setProperty(
@@ -119,8 +143,10 @@ function setBase(id) {
     $(key).setAttribute("aria-pressed", String(id === key));
     if (key !== id) map.removeLayer(base);
   }
+  if (esriCredit) map.attributionControl.removeAttribution(esc(esriCredit));
   const base = bases[id];
   base.addTo(map);
+  if (id === "esri" && esriCredit) map.attributionControl.addAttribution(esc(esriCredit));
   if (vector.has(id)) {
     const gl = base.getMaplibreMap();
     if (!gl.netoraEvents) {
@@ -130,6 +156,7 @@ function setBase(id) {
           $("map").dataset.ready = String(map.getZoom());
       });
       gl.on("movestart", () => delete $("map").dataset.ready);
+      if (id === "esri") gl.on("sourcedata", creditEsri);
       gl.on("error", () => {
         if (base.getMaplibreMap() === gl && map.hasLayer(base))
           $("tileError").textContent =
