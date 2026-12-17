@@ -13,12 +13,14 @@ if [ ! -f .env ]; then
   read -rp "Dominio público de Netora (por ejemplo netora.miempresa.com): " domain
   [[ "$domain" =~ ^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]] || { echo "Dominio inválido"; exit 1; }
   read -rp "Clave de ArcGIS para la vista Híbrido (Enter para omitir): " arcgis
+  read -rp "¿Publicas con un túnel de Cloudflare ya instalado en este equipo? (s/N): " tunnel
   umask 077
   {
     echo "DB_PASSWORD=$(openssl rand -hex 32)"
     echo "APP_DB_PASSWORD=$(openssl rand -hex 32)"
     echo "NETORA_DOMAIN=${domain,,}"
-    echo "COMPOSE_PROFILES=server"
+    # With a tunnel Cloudflare provides HTTPS; otherwise Caddy does on ports 80/443.
+    [[ "${tunnel,,}" == s* ]] || echo "COMPOSE_PROFILES=server"
     [ -n "$arcgis" ] && echo "ARCGIS_KEY=$arcgis"
   } > .env
   echo "Se creó .env. Guárdalo en un lugar seguro junto con las copias de respaldo."
@@ -55,5 +57,11 @@ if ! docker compose exec -T db psql -U postgres -d netora -Atc "SELECT 1 FROM us
   docker compose exec -T app node admin.mjs "$email" "$name" </dev/null
 fi
 say "Listo"
-echo "Abre https://$domain. La primera vez el certificado puede tardar un minuto."
+if grep -q '^COMPOSE_PROFILES=server' .env; then
+  echo "Abre https://$domain. La primera vez el certificado puede tardar un minuto."
+else
+  echo "En Cloudflare Zero Trust > Networks > Tunnels agrega el nombre público $domain"
+  port=$(grep '^PORT=' .env | cut -d= -f2- || true)
+  echo "con el servicio HTTP localhost:${port:-8080}. Si ya existe un registro A con ese nombre, bórralo antes."
+fi
 echo "Respaldos diarios en $(pwd)/backups. Cópialos también fuera de este equipo."

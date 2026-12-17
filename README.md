@@ -34,6 +34,8 @@ Requisitos:
 3. En un equipo propio, el router debe reenviar los puertos 80 y 443 (TCP, y 443 UDP) hacia la IP local del servidor, y el firewall debe permitirlos. Con IP pública dinámica usa un servicio de DNS dinámico.
 4. No publiques el puerto 8080. Compose solo lo abre en 127.0.0.1. Si otro programa usa el 80 o el 443 en otra interfaz del equipo (por ejemplo Tailscale), agrega a .env PUBLIC_BIND con la IP local a la que reenvía el router, por ejemplo PUBLIC_BIND=192.168.1.13. Si el 8080 está ocupado, agrega PORT=8090.
 
+**Con un túnel de Cloudflare** (recomendado si no puedes abrir puertos en el router o tienes CGNAT): si cloudflared ya corre en el equipo, responde "s" a la pregunta del túnel. Netora no inicia Caddy. En Cloudflare Zero Trust > Networks > Tunnels > tu túnel > Public hostnames agrega el subdominio (por ejemplo netora.shona.lat) con el servicio HTTP localhost:8090, o el puerto de PORT. Si ya existía un registro A con ese nombre en DNS, bórralo antes, porque Cloudflare crea el suyo. En este modo no hace falta reenviar puertos ni PUBLIC_BIND.
+
 Copia el ZIP al servidor, descomprímelo en una carpeta nueva y ejecuta:
 
 ```bash
