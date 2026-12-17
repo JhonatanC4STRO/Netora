@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Netora · Diseño, inventario y gestión de redes FTTH</title>
+  <meta name="description" content="Netora es una plataforma para el inventario, diseño y operación de redes de fibra óptica FTTH: mapa interactivo, trazabilidad de fibra, presupuesto óptico, simulación de cortes y gestión de clientes." />
+  <meta name="theme-color" content="#15803D" />
+  <link rel="canonical" href="https://netora.shona.lat/inicio" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_CO" />
+  <meta property="og:site_name" content="Netora" />
+  <meta property="og:title" content="Netora · Planifica, gestiona y visualiza tu red de fibra óptica" />
+  <meta property="og:description" content="Inventario, diseño y operación de redes FTTH en una sola plataforma, para el trabajo en campo y en oficina." />
+  <meta property="og:url" content="https://netora.shona.lat/inicio" />
+  <meta property="og:image" content="https://netora.shona.lat/img/landing/netora-og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Interfaz de Netora con un mapa de red de fibra óptica" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:," />
+  <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/img/landing/netora-hero.webp" as="image" type="image/webp" />
+  <link rel="stylesheet" href="/landing.css" />
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <!-- ============ Navbar ============ -->
+  <header class="nav" data-nav>
+    <div class="container nav__bar">
+      <a class="logo" href="/inicio" aria-label="Netora, inicio">
+        <span class="logo__mark" aria-hidden="true"><i data-lucide="network"></i></span>
+        <span class="logo__word">Netora</span>
+      </a>
+      <nav class="nav__menu" id="menu" aria-label="Principal">
+        <ul class="nav__links">
+          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="#funcionalidades">Funcionalidades</a></li>
+          <li><a href="#beneficios">Beneficios</a></li>
+          <li><a href="#como-funciona">Documentación</a></li>
+        </ul>
+        <div class="nav__actions">
+          <a class="link-quiet" href="/">Iniciar sesión</a>
+          <a class="btn btn--primary btn--sm" href="/">Acceder a Netora <i data-lucide="arrow-right"></i></a>
+        </div>
+      </nav>
+      <button class="nav__toggle" type="button" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú" data-toggle>
+        <i data-lucide="menu" class="when-closed"></i><i data-lucide="x" class="when-open"></i>
+      </button>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <!-- ============ HeroSection ============ -->
+    <section class="hero" id="inicio" aria-labelledby="hero-title">
+      <svg class="hero__strands" viewBox="0 0 1440 640" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="strand strand--green" d="M-40 520 C 260 460, 420 600, 720 520 S 1180 360, 1480 420" />
+        <path class="strand strand--blue" d="M-40 560 C 300 500, 460 640, 760 560 S 1200 410, 1480 470" />
+        <path class="strand strand--orange" d="M-40 600 C 320 540, 520 660, 800 600 S 1220 460, 1480 520" />
+        <path class="pulse pulse--green" d="M-40 520 C 260 460, 420 600, 720 520 S 1180 360, 1480 420" />
+        <path class="pulse pulse--blue" d="M-40 560 C 300 500, 460 640, 760 560 S 1200 410, 1480 470" />
+      </svg>
+      <div class="container hero__grid">
+        <div class="hero__copy">
+          <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>Gestión de redes FTTH</p>
+          <h1 id="hero-title" class="display">Planifica, gestiona y visualiza tu red de <span class="accent">fibra óptica</span></h1>
+          <p class="lead">Netora es una plataforma moderna para el inventario, diseño y operación de redes FTTH, con herramientas que simplifican tu trabajo en campo y en oficina.</p>
+          <div class="hero__cta">
+            <a class="btn btn--primary btn--lg" href="/">Explorar Netora <i data-lucide="arrow-right"></i></a>
+            <a class="btn btn--ghost btn--lg" href="/#demo"><i data-lucide="circle-play"></i> Ver demostración</a>
+          </div>
+          <ul class="hero__chips" aria-label="Lo esencial de Netora">
+            <li><i data-lucide="map-pinned"></i>Mapa interactivo</li>
+            <li><i data-lucide="database"></i>Inventario centralizado</li>
+            <li><i data-lucide="activity"></i>Planificación óptica</li>
+          </ul>
+        </div>
+        <div class="hero__art">
+          <svg class="blob blob--hero" viewBox="0 0 600 520" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="g-hero" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#BBF7D0" />
+                <stop offset="1" stop-color="#ECFDF5" />
+              </linearGradient>
+            </defs>
+            <path fill="url(#g-hero)" d="M318 22c98 6 196 58 240 146 44 87 34 210-38 280-72 69-206 84-310 60C106 484 30 422 12 334-6 246 34 132 104 76 160 30 238 18 318 22Z" />
+          </svg>
+          <span class="blob-dot blob-dot--orange" aria-hidden="true"></span>
+          <span class="blob-dot blob-dot--blue" aria-hidden="true"></span>
+          <img class="hero__img" src="/img/landing/netora-hero.webp" width="1200" height="800" fetchpriority="high" decoding="async"
+            alt="Tablet con la interfaz de Netora: un mapa con nodo, divisor, caja NAP y cliente unidos por un tramo de fibra, junto a un cable de fibra óptica iluminado." />
+        </div>
+      </div>
+    </section>
+
+    <!-- Código de colores de fibra (TIA-598): firma visual de la marca -->
+    <div class="fibercode" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+    <!-- ============ AboutSection ============ -->
+    <section class="section about" id="que-es" aria-labelledby="about-title">
+      <div class="container about__grid">
+        <figure class="about__art" data-reveal>
+          <img src="/img/landing/netora-infrastructure.webp" width="1200" height="800" loading="lazy" decoding="async"
+            alt="Ilustración isométrica de una red FTTH urbana: nodo OLT, central de red, caja NAP y casas de clientes conectadas por fibra." />
+        </figure>
+        <div class="about__copy" data-reveal>
+          <p class="kicker">¿Qué es Netora?</p>
+          <h2 id="about-title" class="h2">Toda tu red FTTH, del nodo a la casa del cliente, en un solo lugar</h2>
+          <p class="body">Netora reúne en un mapa el inventario de tu planta externa y las herramientas para diseñarla. Dibuja cables, coloca cajas y registra fusiones, y Netora sigue cada hilo de punta a punta para que sepas qué hay, dónde está y cómo está conectado.</p>
+          <ul class="checklist">
+            <li><i data-lucide="check"></i>Inventario de infraestructura de red.</li>
+            <li><i data-lucide="check"></i>Diseño y planificación de nuevos tramos.</li>
+            <li><i data-lucide="check"></i>Gestión de nodos, cables, cajas NAP y fusiones.</li>
+            <li><i data-lucide="check"></i>Análisis y presupuesto óptico.</li>
+            <li><i data-lucide="check"></i>Gestión de clientes.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FeaturesSection ============ -->
+    <section class="section section--tint features" id="funcionalidades" aria-labelledby="features-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="kicker">Funcionalidades principales</p>
+          <h2 id="features-title" class="h2">Las herramientas que tu equipo usa cada día</h2>
+          <p class="body">Del diseño en oficina a la verificación en campo, cada función trabaja sobre el mismo mapa y el mismo inventario.</p>
+        </header>
+        <ul class="features__grid">
+          <li class="feature" data-tone="green" data-reveal>
+            <span class="feature__icon"><i data-lucide="map"></i></span>
+            <h3 class="h3">Mapa interactivo</h3>
+            <p>Visualiza y edita tu infraestructura sobre mapa de calles o satélite, e importa y exporta KML y KMZ.</p>
+          </li>
+          <li class="feature" data-tone="blue" data-reveal>
+            <span class="feature__icon"><i data-lucide="boxes"></i></span>
+            <h3 class="h3">Inventario de red</h3>
+            <p>Administra nodos, cables, cajas NAP, divisores y ODF de tu red FTTH con su historial de versiones.</p>
+          </li>
+          <li class="feature" data-tone="purple" data-reveal>
+            <span class="feature__icon"><i data-lucide="route"></i></span>
+            <h3 class="h3">Trazabilidad de fibra</h3>
+            <p>Sigue cada hilo a través de tubos, fusiones y puertos para conocer su recorrido óptico completo.</p>
+          </li>
+          <li class="feature" data-tone="orange" data-reveal>
+            <span class="feature__icon"><i data-lucide="gauge"></i></span>
+            <h3 class="h3">Presupuesto óptico</h3>
+            <p>Calcula las pérdidas por distancia, fusiones, conectores y divisores antes de llegar al cliente.</p>
+          </li>
+          <li class="feature" data-tone="rose" data-reveal>
+            <span class="feature__icon"><i data-lucide="scissors"></i></span>
+            <h3 class="h3">Simulación de cortes</h3>
+            <p>Marca un corte en un cable y descubre qué cajas y clientes quedan sin servicio.</p>
+          </li>
+          <li class="feature" data-tone="emerald" data-reveal>
+            <span class="feature__icon"><i data-lucide="users"></i></span>
+            <h3 class="h3">Gestión de clientes</h3>
+            <p>Asocia clientes a sus puertos, reserva conexiones y consulta la ocupación de cada caja NAP.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ HowItWorksSection ============ -->
+    <section class="section how" id="como-funciona" aria-labelledby="how-title">
+      <div class="container">
+        <header class="section__head" data-reveal>
+          <p class="kicker">¿Cómo funciona?</p>
+          <h2 id="how-title" class="h2">De la idea a una red documentada en cuatro pasos</h2>
+        </header>
+        <ol class="steps">
+          <li class="step" data-reveal>
+            <span class="step__node"><i data-lucide="folder-plus"></i></span>
+            <span class="step__num">Paso 1</span>
+            <h3 class="h3">Crea tu proyecto</h3>
+            <p>Abre un proyecto para tu zona de cobertura y ubícalo en el mapa.</p>
+          </li>
+          <li class="step" data-reveal>
+            <span class="step__node"><i data-lucide="pen-tool"></i></span>
+            <span class="step__num">Paso 2</span>
+            <h3 class="h3">Diseña tu infraestructura</h3>
+            <p>Coloca nodos, cajas y postes, y dibuja los tramos de cable sobre las calles.</p>
+          </li>
+          <li class="step" data-reveal>
+            <span class="step__node"><i data-lucide="cable"></i></span>
+            <span class="step__num">Paso 3</span>
+            <h3 class="h3">Conecta los elementos</h3>
+            <p>Registra fusiones, divisores y puertos para unir la red hilo a hilo.</p>
+          </li>
+          <li class="step" data-reveal>
+            <span class="step__node"><i data-lucide="chart-line"></i></span>
+            <span class="step__num">Paso 4</span>
+            <h3 class="h3">Gestiona y analiza</h3>
+            <p>Traza recorridos, calcula potencias, simula cortes y atiende a tus clientes.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ BenefitsSection ============ -->
+    <section class="section section--tint benefits" id="beneficios" aria-labelledby="benefits-title">
+      <div class="container benefits__grid">
+        <header class="benefits__head" data-reveal>
+          <p class="kicker">Beneficios</p>
+          <h2 id="benefits-title" class="h2">Menos hojas de cálculo, más red bajo control</h2>
+          <p class="body">Cuando el diseño, el inventario y la operación comparten la misma información, el equipo decide más rápido y con menos sorpresas en campo.</p>
+          <a class="btn btn--ghost" href="/#demo">Ver la red de ejemplo <i data-lucide="arrow-right"></i></a>
+        </header>
+        <ul class="benefits__list">
+          <li class="benefit" data-reveal>
+            <i data-lucide="zap"></i>
+            <div><h3 class="h3">Mayor eficiencia operativa</h3><p>Encuentra un hilo, una caja o un cliente en segundos, sin revisar planos dispersos.</p></div>
+          </li>
+          <li class="benefit" data-reveal>
+            <i data-lucide="database"></i>
+            <div><h3 class="h3">Información centralizada</h3><p>Oficina y campo consultan y actualizan el mismo inventario, con historial de cada cambio.</p></div>
+          </li>
+          <li class="benefit" data-reveal>
+            <i data-lucide="target"></i>
+            <div><h3 class="h3">Mejor planificación</h3><p>Evalúa la factibilidad y el presupuesto óptico de un tramo antes de tender el cable.</p></div>
+          </li>
+          <li class="benefit" data-reveal>
+            <i data-lucide="shield-check"></i>
+            <div><h3 class="h3">Reducción de errores operativos</h3><p>Las validaciones del modelo de red evitan puertos duplicados y conexiones imposibles.</p></div>
+          </li>
+          <li class="benefit" data-reveal>
+            <i data-lucide="layers"></i>
+            <div><h3 class="h3">Escalabilidad</h3><p>Organiza tu red por proyectos y capas para crecer de un barrio a una ciudad.</p></div>
+          </li>
+          <li class="benefit" data-reveal>
+            <i data-lucide="mouse-pointer-click"></i>
+            <div><h3 class="h3">Facilidad de uso</h3><p>Herramientas directas sobre el mapa, pensadas también para el celular en campo.</p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ CTASection ============ -->
+    <section class="section cta-wrap" aria-labelledby="cta-title">
+      <div class="container">
+        <div class="cta" data-reveal>
+          <svg class="cta__shapes" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+            <circle cx="1080" cy="-20" r="220" fill="#10B981" opacity=".55" />
+            <circle cx="80" cy="460" r="200" fill="#065F46" opacity=".6" />
+            <path d="M0 330 C 260 270, 420 400, 700 320 S 1050 230, 1200 280" fill="none" stroke="#6EE7B7" stroke-width="2" opacity=".5" />
+            <path d="M0 360 C 280 300, 460 420, 740 350 S 1080 260, 1200 310" fill="none" stroke="#FCD34D" stroke-width="2" opacity=".4" />
+          </svg>
+          <div class="cta__copy">
+            <h2 id="cta-title" class="h2 h2--invert">Empieza a gestionar tu red hoy</h2>
+            <p>Explora las herramientas de Netora y toma el control de tu infraestructura de fibra óptica.</p>
+            <div class="cta__actions">
+              <a class="btn btn--light btn--lg" href="/">Comenzar ahora <i data-lucide="arrow-right"></i></a>
+              <a class="btn btn--outline-light btn--lg" href="#como-funciona"><i data-lucide="book-open"></i> Ver documentación</a>
+            </div>
+          </div>
+          <div class="cta__art">
+            <img src="/img/landing/netora-cta.webp" width="1100" height="563" loading="lazy" decoding="async"
+              alt="Laptop con el panel de Netora: mapa de red, indicadores y menú de inventario, junto a un router y un cable de fibra." />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Footer ============ -->
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div class="footer__brand">
+        <a class="logo" href="/inicio" aria-label="Netora, inicio">
+          <span class="logo__mark" aria-hidden="true"><i data-lucide="network"></i></span>
+          <span class="logo__word">Netora</span>
+        </a>
+        <p>Diseño, inventario y gestión de redes de fibra óptica FTTH.</p>
+      </div>
+      <nav class="footer__col" aria-labelledby="f-producto">
+        <h2 id="f-producto">Producto</h2>
+        <ul>
+          <li><a href="#que-es">¿Qué es Netora?</a></li>
+          <li><a href="#beneficios">Beneficios</a></li>
+          <li><a href="/">Acceder a Netora</a></li>
+        </ul>
+      </nav>
+      <nav class="footer__col" aria-labelledby="f-func">
+        <h2 id="f-func">Funcionalidades</h2>
+        <ul>
+          <li><a href="#funcionalidades">Mapa interactivo</a></li>
+          <li><a href="#funcionalidades">Trazabilidad de fibra</a></li>
+          <li><a href="#funcionalidades">Presupuesto óptico</a></li>
+          <li><a href="#funcionalidades">Simulación de cortes</a></li>
+        </ul>
+      </nav>
+      <nav class="footer__col" aria-labelledby="f-recursos">
+        <h2 id="f-recursos">Recursos</h2>
+        <ul>
+          <li><a href="#como-funciona">Documentación</a></li>
+          <li><a href="/#demo">Red de demostración</a></li>
+          <li><a href="/#pon">Ejemplo de red PON</a></li>
+        </ul>
+      </nav>
+      <nav class="footer__col" aria-labelledby="f-soporte">
+        <h2 id="f-soporte">Soporte</h2>
+        <ul>
+          <li><a href="/">Iniciar sesión</a></li>
+          <li><a href="#como-funciona">Cómo funciona</a></li>
+          <li><a href="/api/health">Estado del servicio</a></li>
+        </ul>
+      </nav>
+      <div class="footer__col">
+        <h2>Información legal</h2>
+        <ul class="footer__plain">
+          <li>Mapas © colaboradores de OpenStreetMap</li>
+          <li>Imágenes satelitales © Esri</li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer__base">
+      <p>© <span data-year>2026</span> Netora. Todos los derechos reservados.</p>
+      <div class="fibercode fibercode--mini" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+  </footer>
+
+  <script src="/icons.js"></script>
+  <script type="module" src="/landing.mjs"></script>
+</body>
+</html>

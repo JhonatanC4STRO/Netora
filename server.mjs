@@ -58,7 +58,18 @@ const files = {
   "/icons.js": "node_modules/lucide/dist/umd/lucide.min.js",
   "/leaflet.js": "node_modules/leaflet/dist/leaflet.js",
   "/leaflet.css": "node_modules/leaflet/dist/leaflet.css",
+  // Public landing page: the app itself stays at "/".
+  "/inicio": "public/landing.html",
+  "/landing.css": "public/landing.css",
+  "/landing.mjs": "public/landing.mjs",
+  "/fonts/inter.woff2": "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  "/img/landing/netora-hero.webp": "public/img/landing/netora-hero.webp",
+  "/img/landing/netora-infrastructure.webp": "public/img/landing/netora-infrastructure.webp",
+  "/img/landing/netora-cta.webp": "public/img/landing/netora-cta.webp",
+  "/img/landing/netora-og.jpg": "public/img/landing/netora-og.jpg",
 };
+// Binary assets never change in place, so browsers may keep them for a day.
+const binary = { ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
 const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 const json = "application/json";
 class Reply extends Error {
@@ -144,12 +155,18 @@ http
           "window.NETORA_ARCGIS=" + JSON.stringify(process.env.ARCGIS_KEY || null) + ";",
           "text/javascript",
         );
-      if (Object.hasOwn(files, route) && req.method === "GET" && !url.search)
+      if (Object.hasOwn(files, route) && req.method === "GET" && !url.search) {
+        const ext = route.slice(route.lastIndexOf("."));
+        if (Object.hasOwn(binary, ext)) {
+          res.writeHead(200, { ...headers, "Content-Type": binary[ext], "Cache-Control": "public, max-age=86400" });
+          return res.end(await readFile(files[route]));
+        }
         return send(
           200,
           await readFile(files[route]),
-          route === "/" ? "text/html" : route.endsWith(".css") ? "text/css" : "text/javascript",
+          files[route].endsWith(".html") ? "text/html" : route.endsWith(".css") ? "text/css" : "text/javascript",
         );
+      }
       if (!route.startsWith("/api/")) return send(404, "Ruta inexistente");
       // Writes must come from this same site: blocks cross-site requests.
       if (req.method !== "GET") {

@@ -73,6 +73,10 @@ Para revisar el estado usa docker compose ps y docker compose logs app caddy bac
 4. Pulsa Cable, elige origen, marca vértices opcionales y pulsa el destino. Repite para el otro tramo. En la mufa elige dos extremos libres y pulsa Fusionar. Esc cancela la herramienta.
 5. Cada cambio guarda una nueva versión. Si otra pestaña escribió primero, recarga. Deshacer conserva hasta 20 pasos durante la sesión de la página. El ejemplo también guarda los cambios.
 
+## Página de presentación
+
+La landing pública está en `/inicio`; la app sigue en `/`. Son archivos estáticos sin build: `public/landing.html`, `public/landing.css` (los tokens de color, tipografía y espaciado están al inicio) y `public/landing.mjs` (iconos, menú móvil y aparición progresiva). Las ilustraciones están en `public/img/landing/` en WebP. Inter se sirve desde `@fontsource-variable/inter`, porque la política de seguridad no permite fuentes externas. `landing-smoke.mjs` revisa la página en escritorio, tablet y celular: menú con teclado, que no haya desbordamiento horizontal, enlaces válidos y movimiento reducido. Con `LANDING_PREVIEW=<carpeta/prefijo>` también guarda capturas.
+
 ## Bandeja visual y edición
 
 En Mufa 01 abre la bandeja. Selecciona dos cables y pulsa un extremo libre de cada lado. Puedes completar los pares de igual número disponibles antes de guardar. Los tubos se representan en grupos fijos de 12 hilos. Confirma el código de colores con el fabricante. La vista de cable indica fusiones, no disponibilidad de servicio. Arrastra nodos seleccionados o vértices de cables. El botón GeoJSON exporta la geometría sin fusiones.
