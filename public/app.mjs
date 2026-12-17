@@ -91,10 +91,8 @@ const esri = window.NETORA_ARCGIS
       style:
         "https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/imagery?language=es&token=" +
         encodeURIComponent(window.NETORA_ARCGIS),
-      attributionControl: {
-        customAttribution:
-          'Powered by Esri · <a href="https://goto.arcgisonline.com/maps/World_Imagery">Esri World Imagery</a> · Vantor, Earthstar Geographics y colaboradores',
-      },
+      // The data sources are added from the style by creditEsri.
+      attributionControl: { customAttribution: "Powered by Esri" },
     })
   : null;
 const bases = { streets, sat: satellite, osm: tiles, ...(esri ? { esri } : {}) };
