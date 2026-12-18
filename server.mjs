@@ -129,16 +129,17 @@ async function access(user, id) {
 }
 async function transaction(work) {
   const client = await db.connect();
+  let broken; // a failed ROLLBACK leaves the connection unusable: destroy it instead of pooling it
   try {
     await client.query("BEGIN");
     const result = await work(client);
     await client.query("COMMIT");
     return result;
   } catch (err) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch((rollbackErr) => (broken = rollbackErr));
     throw err;
   } finally {
-    client.release();
+    client.release(broken);
   }
 }
 const nameTaken = "Ya hay una ciudad activa con ese nombre";
