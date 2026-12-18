@@ -18,7 +18,8 @@ const $ = (id) => document.getElementById(id),
   esc = (s) =>
     s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 import { cartography } from "./cartography.mjs";
-import { session, accountMenu } from "./account.mjs";
+import { api, session, accountMenu } from "./account.mjs";
+import { pickProject } from "./projects.mjs";
 const map = L.map("map", {
   zoomControl: false,
   minZoom: 2,
@@ -254,12 +255,52 @@ let net,
   via = [],
   route,
   previous = [];
-// Accept old dashboard bookmarks and keep their project selected.
+// Who is signed in decides which cities exist for them, so ask before picking one.
+const { user: me, roles } = await session();
+accountMenu(me, roles);
+const editable = me.role !== "lector";
+document.body.classList.toggle("readonly", !editable);
+let cities = [],
+  citiesFailed = false;
+try {
+  cities = await api("/api/projects");
+} catch (e) {
+  console.error(e);
+  citiesFailed = true;
+}
+// Accept old dashboard bookmarks (#city/inicio) and keep their city selected.
 const [hashProject, oldView] = location.hash.slice(1).split("/");
-const project = ["local", "pon"].includes(hashProject) ? hashProject : "demo";
-if (oldView === "inicio") history.replaceState(null, "", "#" + project);
-$("project").value = project;
+const stored = (() => {
+  try {
+    return localStorage.getItem("netora.project");
+  } catch {
+    return null;
+  }
+})();
+const picked = pickProject(hashProject, stored, cities);
+const project = picked.id;
+if (project) {
+  if (hashProject) history.replaceState(null, "", "#" + project);
+  try {
+    localStorage.setItem("netora.project", project);
+  } catch {}
+}
+// Replaced by the city manager (cities.mjs).
+function openCities() {}
+$("project").replaceChildren(...cities.map((c) => new Option(c.name, c.id)));
+if (me.role === "admin") {
+  const rule = new Option("──────");
+  rule.disabled = true;
+  $("project").append(rule, new Option("Gestionar ciudades…", "__manage"));
+}
+$("project").value = project ?? "";
+$("project").disabled = !project && me.role !== "admin";
 $("project").onchange = (e) => {
+  if (e.target.value === "__manage") {
+    $("project").value = project ?? "";
+    openCities();
+    return;
+  }
   location.hash = e.target.value;
   location.reload();
 };
@@ -353,6 +394,10 @@ async function save(change, id, undo = false) {
     if (res.status === 401) {
       alert("Tu sesión terminó. Vuelve a entrar.");
       location.reload();
+      return;
+    }
+    if (res.status === 404) {
+      $("status").textContent = "Ya no tienes acceso a esta ciudad. Recarga la página.";
       return;
     }
     const data = await res.json();
@@ -857,10 +902,15 @@ function render() {
         });
     };
 }
-const { user: me, roles } = await session();
-accountMenu(me, roles);
-const editable = me.role !== "lector";
-document.body.classList.toggle("readonly", !editable);
+if (!project) {
+  $("status").textContent = citiesFailed ? "Error de carga" : "Sin ciudades";
+  $("panel").innerHTML = citiesFailed
+    ? "No se pudo cargar la lista de ciudades. Recarga la página."
+    : me.role === "admin"
+      ? '<p>Aún no hay ciudades</p><button class="btn btn-success btn-sm" id="createCity">Crear ciudad</button>'
+      : "<p>Aún no tienes ciudades asignadas. Pídele acceso al administrador.</p>";
+  if ($("createCity")) $("createCity").onclick = openCities;
+} else
 try {
   const res = await fetch("/api/" + project);
   if (!res.ok) throw Error();
@@ -869,8 +919,17 @@ try {
   version = data.version;
   $("status").textContent =
     "Guardado · v" + version + (data.author ? " · " + data.author : "") + (editable ? "" : " · Solo lectura");
-  fit();
+  const center = cities.find((c) => c.id === project)?.center;
+  if (center && !net.nodes.length && !net.cables.length) map.setView(center, 14);
+  else fit();
   render();
+  if (picked.denied) {
+    const notice = "No tienes acceso a esa ciudad";
+    $("hint").textContent = notice;
+    setTimeout(() => {
+      if ($("hint").textContent === notice) $("hint").textContent = "";
+    }, 4000);
+  }
 } catch (e) {
   console.error(e);
   $("status").textContent = "Error de carga";
