@@ -20,7 +20,7 @@ try {
         m.type() === "error" &&
         errors.push(name + ": " + m.text().slice(0, 250)),
     );
-    const res = await p.goto(base + "/inicio", { waitUntil: "load" });
+    const res = await p.goto(base + "/", { waitUntil: "load" });
     assert.equal(res.status(), 200);
     assert.equal(await p.locator("h1").count(), 1);
     assert.equal(
@@ -97,7 +97,7 @@ try {
   }
   // Every link goes to an anchor on the page or to a route the server answers.
   const p = await browser.newPage({ reducedMotion: "reduce" });
-  await p.goto(base + "/inicio");
+  await p.goto(base + "/");
   const hrefs = [
     ...new Set(
       await p

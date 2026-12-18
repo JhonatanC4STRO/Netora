@@ -52,15 +52,15 @@ const files = {
   "/gl.css": "node_modules/maplibre-gl/dist/maplibre-gl.css",
   "/bridge.js":
     "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js",
-  "/": "public/index.html",
+  "/app": "public/index.html",
   "/style.css": "public/style.css",
   "/app.mjs": "public/app.mjs",
   "/model.mjs": "public/model.mjs",
   "/icons.js": "node_modules/lucide/dist/umd/lucide.min.js",
   "/leaflet.js": "node_modules/leaflet/dist/leaflet.js",
   "/leaflet.css": "node_modules/leaflet/dist/leaflet.css",
-  // Public landing page: the app itself stays at "/".
-  "/inicio": "public/landing.html",
+  // Public landing page at the root; the app lives at "/app".
+  "/": "public/landing.html",
   "/tokens.css": "public/tokens.css",
   "/landing.css": "public/landing.css",
   "/landing.mjs": "public/landing.mjs",
@@ -157,6 +157,11 @@ http
           "window.NETORA_ARCGIS=" + JSON.stringify(process.env.ARCGIS_KEY || null) + ";",
           "text/javascript",
         );
+      // Old addresses: the landing used to live at /inicio.
+      if (route === "/inicio" && /^(GET|HEAD)$/.test(req.method)) {
+        res.writeHead(301, { ...headers, Location: "/" });
+        return res.end();
+      }
       if (Object.hasOwn(files, route) && req.method === "GET" && !url.search) {
         const ext = route.slice(route.lastIndexOf("."));
         if (Object.hasOwn(binary, ext)) {

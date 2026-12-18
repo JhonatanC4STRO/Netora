@@ -36,7 +36,7 @@ try {
       json: [row(3, [["t:1:b", "d:3:a"]]), row(2, [["t:1:b", "d:3:a"]]), row(1, [])],
     }),
   );
-  await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + "/#demo", { waitUntil: "domcontentloaded" });
+  await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + "/app#demo", { waitUntil: "domcontentloaded" });
   const saved = (n) =>
     p.waitForFunction(
       (n) => document.querySelector("#status").textContent.endsWith("v" + n),

@@ -5,7 +5,7 @@ try{
  const p=await browser.newPage()
  p.setDefaultTimeout(5000)
  p.on('pageerror',console.error)
- await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + '/#pon',{waitUntil:'domcontentloaded'})
+ await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + '/app#pon',{waitUntil:'domcontentloaded'})
  async function tree(n){
  await p.click('#tree')
  assert.match(await p.innerText('#branches'),new RegExp(n+' ONU'))

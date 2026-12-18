@@ -7,7 +7,7 @@ try{
  let writes=0
  p.on('request',r=>{if(r.method()==='PUT')writes++})
  p.on('pageerror',console.error)
- await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + '/#pon',{waitUntil:'domcontentloaded'})
+ await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + '/app#pon',{waitUntil:'domcontentloaded'})
  await p.click('#layers summary')
  await p.uncheck('[data-layer="ONU"]')
  assert.equal(await p.locator('.pin[title="Cliente 01"]').count(),0)

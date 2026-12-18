@@ -14,7 +14,7 @@ try {
   p.on("response", (r) => {
     if (r.url().includes("ibasemaps-api.arcgis.com") && r.ok()) imagery++;
   });
-  await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + "/#pon", { waitUntil: "domcontentloaded" });
+  await p.goto((process.env.NETORA_URL || 'http://127.0.0.1:8080') + "/app#pon", { waitUntil: "domcontentloaded" });
   assert.equal(await p.isHidden("#esri"), false, "Falta ARCGIS_KEY en el servidor");
   await p.click("#esri");
   await p.waitForSelector("#map[data-ready]", { timeout: 30000 });

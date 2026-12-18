@@ -1375,3 +1375,66 @@ aside .tools .primary { flex: 1 1 auto; }
   .expanded #panelToggle { top: 100%; left: 50%; }
   .expanded #panelToggle svg { transform: rotate(90deg); }
 }
+
+/* Esqueleto de carga: cubre el área de trabajo hasta que la red se dibuja.
+   Aparece con retraso para no parpadear cuando la carga es rápida. */
+#skeleton {
+  position: fixed;
+  inset: var(--bar) 0 0 0;
+  z-index: 2000;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  background: #fff;
+  opacity: 0;
+  animation: sk-in 0.2s ease-out 0.3s forwards;
+  transition: opacity 0.25s ease-out;
+}
+.sk-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 13px;
+  border-right: 1px solid #c7ced1;
+}
+.sk-map {
+  position: relative;
+  background: #e9eeec;
+  overflow: hidden;
+}
+.sk {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e3e8e6 0%, #f3f6f5 50%, #e3e8e6 100%) 0 0 / 200% 100%;
+  animation: sk-shine 1.3s linear infinite;
+}
+.sk-title { height: 22px; width: 60%; }
+.sk-line { height: 12px; width: 100%; }
+.sk-line.short { width: 45%; }
+.sk-block { height: 72px; width: 100%; }
+.sk-search,
+.sk-bases {
+  position: absolute;
+  top: 12px;
+  height: 32px;
+  background-color: #dfe5e3;
+}
+.sk-bases { left: 12px; width: 210px; }
+.sk-search { left: 236px; right: 60px; }
+.sk-label {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  color: #5b6966;
+  font-size: 13px;
+}
+@keyframes sk-in { to { opacity: 1; } }
+@keyframes sk-shine { to { background-position: -200% 0; } }
+@media (max-width: 760px) {
+  #skeleton { grid-template-columns: 1fr; }
+  .sk-rail { display: none; }
+  .sk-search { left: 12px; right: 12px; top: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+  #skeleton { animation-duration: 0s; }
+}

@@ -42,7 +42,7 @@ try {
     await p.fill("#pwRepeat", next);
     await p.click("#passwordForm .primary");
   };
-  await p.goto(base + "/#demo", { waitUntil: "domcontentloaded" });
+  await p.goto(base + "/app#demo", { waitUntil: "domcontentloaded" });
   await login("admin@netora.test", "incorrecta-123");
   await p.waitForFunction(() => document.querySelector("#loginError").textContent.includes("incorrectos"));
   await login("ADMIN@netora.test", temp);

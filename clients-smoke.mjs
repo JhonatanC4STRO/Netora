@@ -17,7 +17,7 @@ try {
   page.setDefaultTimeout(20000);
   const saved = async (v) =>
     page.waitForFunction((v) => document.querySelector("#status").textContent.startsWith("Guardado · v" + v), v);
-  await page.goto(base + "/#pon");
+  await page.goto(base + "/app#pon");
   await page.waitForSelector(".pin .load");
   const start = (await api("/api/pon")).version;
   ok((await page.textContent(".pin .load")) === "6", "La caja debía mostrar 6 salidas libres");
