@@ -145,7 +145,7 @@ Todas las pruebas *-smoke.mjs aceptan NETORA_URL. auth-smoke.mjs necesita ademá
 Nunca corras estas pruebas contra tu instalación real: usa pilas aparte con -p y otro PORT.
 
 1. node migrate-check.mjs crea y destruye por sí misma su pila netora-mig (puerto 8099). No necesita preparación. Comprueba que sin dominio se siembran los tres ejemplos y que con dominio se borran una sola vez y no se vuelven a sembrar.
-2. Pila con inicio de sesión, para projects-api-smoke.mjs y cities-smoke.mjs (además de auth-smoke.mjs). Crean usuarios @netora.test y los borran al terminar:
+2. Pila con inicio de sesión, para projects-api-smoke.mjs y cities-smoke.mjs (además de auth-smoke.mjs). Crean usuarios @netora.test y los borran al terminar. Se niegan a correr si no defines NETORA_URL y COMPOSE_PROJECT_NAME, y si este último es netora-codex:
 
 ```bash
 PORT=8097 NETORA_AUTH=1 docker compose -p netora-test up -d --build --wait db migrate app
@@ -186,7 +186,7 @@ Para detener usa docker compose stop. Para actualizar vuelve a ejecutar docker c
 
 ## Desarrollo y próximas etapas
 
-Ejecuta npm ci y npm test con Node 24. La prueba opcional node smoke.mjs requiere Edge, el piloto en el puerto 8080 y los datos de demostración originales. Modifica el ejemplo, genera revisiones y deshace las altas temporales.
+Ejecuta npm ci y npm test con Node 24. La prueba opcional node smoke.mjs requiere Edge y los datos de demostración originales; ya no usa el puerto 8080: corre en la pila aislada del puerto 8098 (`-p netora-local-test`) descrita en «Pruebas de ciudades». Modifica el ejemplo, genera revisiones y deshace las altas temporales.
 
 1. Añadir puertos PON de la OLT, DIO, múltiples splitters por caja y reservas a mitad de tramo. Hoy se sigue la continuidad física de un hilo hasta un extremo libre, sin inferir servicio activo.
 2. Separar inventario en tablas, índices espaciales y cambios incrementales. Llevar fusiones, puertos y carpetas al intercambio KML.

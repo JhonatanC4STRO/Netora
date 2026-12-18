@@ -25,7 +25,7 @@ try {
   dc({}, "build", "migrate");
 
   // Caso A: sin dominio
-  migrate();
+  migrate({ NETORA_DOMAIN: "" });
   assert.equal(sql("SELECT string_agg(id, ',' ORDER BY id) FROM projects"), "demo,local,pon");
   assert.ok(Number(sql("SELECT count(*) FROM revisions WHERE project = 'demo'")) >= 1);
   assert.equal(sql("SELECT count(*) FROM pg_constraint WHERE conname = 'revisions_project_fk'"), "1");

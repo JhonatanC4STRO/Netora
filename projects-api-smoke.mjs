@@ -4,7 +4,14 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 // Against another stack, also set COMPOSE_PROJECT_NAME: users are created with docker compose exec.
-const base = process.env.NETORA_URL || "http://127.0.0.1:8080";
+// Never run against the live stack: both variables must be explicit, and not the user's own project.
+if (!process.env.NETORA_URL || !process.env.COMPOSE_PROJECT_NAME || process.env.COMPOSE_PROJECT_NAME === "netora-codex") {
+  console.error(
+    "Esta prueba borra y crea datos. Define NETORA_URL y COMPOSE_PROJECT_NAME de una pila de prueba (nunca netora-codex). Mira «Pruebas de ciudades» en el README.",
+  );
+  process.exit(1);
+}
+const base = process.env.NETORA_URL;
 const sh = (...args) => execFileSync("docker", ["compose", ...args], { encoding: "utf8" });
 const sql = (q) => sh("exec", "-T", "db", "psql", "-U", "postgres", "-d", "netora", "-Atc", q).trim();
 const testUsers = "SELECT id FROM users WHERE email LIKE '%@netora.test'";

@@ -1,20 +1,33 @@
 // City selector and app startup in the browser (Edge). Needs a stack started with
 // NETORA_AUTH=1 (see README). Creates users ending in @netora.test and cities whose id starts
-// with "neiva-prueba" or "pitalito", and removes them, with their access and revisions, at the start and end.
+// with "neiva-prueba" or "pitalito-prueba", and removes them, with their access and revisions, at the start and end.
 // Cases are numbered sections inside the try block: append new ones before the final log.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
 // Against another stack, also set COMPOSE_PROJECT_NAME: users are created with docker compose exec.
-const base = process.env.NETORA_URL || "http://127.0.0.1:8080";
+// Never run against the live stack: both variables must be explicit, and not the user's own project.
+if (!process.env.NETORA_URL || !process.env.COMPOSE_PROJECT_NAME || process.env.COMPOSE_PROJECT_NAME === "netora-codex") {
+  console.error(
+    "Esta prueba borra y crea datos. Define NETORA_URL y COMPOSE_PROJECT_NAME de una pila de prueba (nunca netora-codex). Mira «Pruebas de ciudades» en el README.",
+  );
+  process.exit(1);
+}
+const base = process.env.NETORA_URL;
 const sh = (...args) => execFileSync("docker", ["compose", ...args], { encoding: "utf8" });
 const sql = (q) => sh("exec", "-T", "db", "psql", "-U", "postgres", "-d", "netora", "-Atc", q).trim();
 const testUsers = "SELECT id FROM users WHERE email LIKE '%@netora.test'";
+// Cities that case 7 archived (only those that were active): always restored, even if the run fails.
+let archivedByTest = [];
+const restore = () => {
+  if (archivedByTest.length) sql(`UPDATE projects SET archived_at = NULL WHERE id IN (${archivedByTest.map((i) => `'${i}'`).join(",")})`);
+  archivedByTest = [];
+};
 const cleanup = () =>
   sql(
-    `DELETE FROM project_access WHERE project LIKE 'neiva-prueba%' OR project LIKE 'pitalito%' OR user_id IN (${testUsers});
-     DELETE FROM revisions WHERE project LIKE 'neiva-prueba%' OR project LIKE 'pitalito%' OR author IN (${testUsers});
-     DELETE FROM projects WHERE id LIKE 'neiva-prueba%' OR id LIKE 'pitalito%';
+    `DELETE FROM project_access WHERE project LIKE 'neiva-prueba%' OR project LIKE 'pitalito-prueba%' OR user_id IN (${testUsers});
+     DELETE FROM revisions WHERE project LIKE 'neiva-prueba%' OR project LIKE 'pitalito-prueba%' OR author IN (${testUsers});
+     DELETE FROM projects WHERE id LIKE 'neiva-prueba%' OR id LIKE 'pitalito-prueba%';
      DELETE FROM users WHERE email LIKE '%@netora.test'`,
   );
 
@@ -230,8 +243,22 @@ try {
   assert.equal(r.errors.length, 0, String(r.errors));
   await r.context().close();
 
+  // 7. An admin with no active cities sees the empty state and can open the city manager.
+  archivedByTest = sql("SELECT id FROM projects WHERE archived_at IS NULL").split("\n").filter(Boolean);
+  sql(`UPDATE projects SET archived_at = now() WHERE id IN (${archivedByTest.map((i) => `'${i}'`).join(",")})`);
+  const z = await open("admin@netora.test", "clave-admin-segura", "#demo");
+  await z.waitForFunction(() => document.querySelector("#panel").textContent.includes("Aún no hay ciudades"));
+  assert.equal(await z.innerText("#status"), "Sin ciudades");
+  await z.click("#createCity");
+  await z.locator("dialog[open]").waitFor();
+  assert.ok((await z.locator("dialog[open]").innerText()).includes("Nueva ciudad"));
+  assert.equal(z.errors.length, 0, String(z.errors));
+  await z.context().close();
+  restore();
+
   console.log("Selector de ciudad verificado");
 } finally {
   await browser.close();
+  restore();
   cleanup();
 }

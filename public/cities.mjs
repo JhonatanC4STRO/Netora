@@ -77,11 +77,18 @@ export function openCities({ current, geocode }) {
   }
   d.querySelector("#newCity").onsubmit = (e) => {
     e.preventDefault();
+    const button = e.target.querySelector("button");
+    button.disabled = true;
     run(async () => {
-      const name = e.target.elements.cityName.value.trim();
-      const center = await geocode(name);
-      const made = await api("/api/projects", "POST", center ? { name, center } : { name });
-      reload(made.id);
+      try {
+        const name = e.target.elements.cityName.value.trim();
+        const center = await geocode(name);
+        const made = await api("/api/projects", "POST", center ? { name, center } : { name });
+        reload(made.id);
+      } catch (err) {
+        button.disabled = false;
+        throw err;
+      }
     });
   };
   load().catch((err) => (d.querySelector("#cityList").textContent = err.message));

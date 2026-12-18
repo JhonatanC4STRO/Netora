@@ -292,6 +292,7 @@ async function cityCenter(q) {
     const res = await fetch(
       "https://nominatim.openstreetmap.org/search?" +
         new URLSearchParams({ q, format: "jsonv2", limit: "1", "accept-language": "es", countrycodes: "co" }),
+      { signal: AbortSignal.timeout(5000) },
     );
     if (!res.ok) return null;
     const [hit] = await res.json();

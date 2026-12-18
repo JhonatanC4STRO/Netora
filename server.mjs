@@ -509,12 +509,13 @@ http
         return send(400, "Revisa la red y sus conexiones");
       }
       const result = await db.query(
-        "INSERT INTO revisions(project,version,network,author) SELECT $1,$2::integer+1,$3,$4 WHERE $2=(SELECT max(version) FROM revisions WHERE project=$1) ON CONFLICT DO NOTHING RETURNING version",
+        "INSERT INTO revisions(project,version,network,author) SELECT $1,$2::integer+1,$3,$4 WHERE $2=(SELECT max(version) FROM revisions WHERE project=$1) AND EXISTS (SELECT 1 FROM projects WHERE id=$1 AND archived_at IS NULL) ON CONFLICT DO NOTHING RETURNING version",
         [project, data.version, data.network, user.id],
       );
-      return result.rowCount
-        ? send(200, result.rows[0])
-        : send(409, "Otra persona o pestaña modificó la red. Recarga la página.");
+      if (result.rowCount) return send(200, result.rows[0]);
+      // Nothing inserted: the city was archived meanwhile, or the version is stale.
+      if (!(await access(user, project))) return send(404, "Ruta inexistente");
+      return send(409, "Otra persona o pestaña modificó la red. Recarga la página.");
     } catch (err) {
       if (err instanceof Reply) return send(err.code, err.message);
       console.error(err.code || err.message);
