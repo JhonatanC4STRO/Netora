@@ -77,6 +77,17 @@ try {
   const readerTemp = (await p.innerText(".secret", { timeout: 8000 })).trim();
   assert.equal(await p.locator(".userRow").count() >= 2, true);
   assert.ok(await p.isDisabled('.userRow:has-text("admin@netora.test") select'));
+  // Cities are per user: without access to "demo" the reader would only get 404 there.
+  const granted = await p.evaluate(async () => {
+    const reader = (await (await fetch("/api/users")).json()).find((u) => u.email === "lector@netora.test");
+    const res = await fetch("/api/users/" + reader.id, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: reader.name, role: reader.role, disabled: false, projects: ["demo"] }),
+    });
+    return res.status;
+  });
+  assert.equal(granted, 200);
   await p.click(".account .dismiss");
   await p.click("#account");
   await p.click("#logout");

@@ -1,7 +1,8 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
-import { validate } from "./public/model.mjs";
+import { validate, empty } from "./public/model.mjs";
+import { reserved, validId, cleanName, slugify } from "./projects.mjs";
 import {
   roles,
   canEdit,
@@ -23,7 +24,6 @@ const authOn = !!domain || process.env.NETORA_AUTH === "1";
 const secure = !!domain;
 const sessionDays = 7;
 const logins = limiter();
-const projects = ["local", "demo", "pon"];
 const fiberSql = `
 SELECT r.version, r.created_at, u.name AS author, cc.c IS NOT NULL AS present, cc.c->'marks'->$3::text AS mark,
  (SELECT coalesce(jsonb_agg(s), '[]') FROM jsonb_array_elements(r.network->'splices') s
@@ -114,6 +114,61 @@ const publicUser = ({ id, email, name, role, must_change, disabled, local }) => 
   disabled: !!disabled,
   local: !!local,
 });
+// The one access rule for every per-city route: the city exists, is not archived, and the
+// user is an administrator (local access included) or has a row in project_access.
+async function access(user, id) {
+  if (!validId(id) || reserved.has(id)) return false;
+  const { rows } = await db.query(
+    `SELECT 1 FROM projects p WHERE p.id = $1 AND p.archived_at IS NULL
+     AND ($2 OR EXISTS (SELECT 1 FROM project_access a WHERE a.project = p.id AND a.user_id = $3))`,
+    [id, user.role === "admin", user.id],
+  );
+  return rows.length > 0;
+}
+async function transaction(work) {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+const nameTaken = "Ya hay una ciudad activa con ese nombre";
+const validCenter = (c) =>
+  Array.isArray(c) && c.length === 2 && c.every(Number.isFinite) && Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180;
+// Cities a non-admin user may open: only active ones, and all of them must exist.
+function cityList(value) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 1000 || !value.every(validId)) throw new Reply(400, "Revisa las ciudades");
+  return [...new Set(value)];
+}
+// Replaces the user's access to active cities with exactly `list`; rows for archived cities stay.
+async function setAccess(client, userId, list) {
+  const { rowCount } = await client.query("SELECT 1 FROM projects WHERE id = ANY($1::text[]) AND archived_at IS NULL", [list]);
+  if (rowCount !== list.length) throw new Reply(400, "Revisa las ciudades");
+  await client.query(
+    "DELETE FROM project_access a USING projects p WHERE a.user_id = $1 AND p.id = a.project AND p.archived_at IS NULL",
+    [userId],
+  );
+  await client.query("INSERT INTO project_access(user_id, project) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING", [
+    userId,
+    list,
+  ]);
+}
+async function activeAccess(client, userId) {
+  const { rows } = await client.query(
+    `SELECT a.project FROM project_access a JOIN projects p ON p.id = a.project
+     WHERE a.user_id = $1 AND p.archived_at IS NULL ORDER BY a.project`,
+    [userId],
+  );
+  return rows.map((r) => r.project);
+}
 function sessionCookie(token, maxAge) {
   return (
     "netora_session=" +
@@ -233,20 +288,36 @@ http
         if (!id && req.method === "GET")
           return send(
             200,
-            (await db.query("SELECT id, email, name, role, must_change, disabled FROM users ORDER BY name")).rows.map(publicUser),
+            (
+              await db.query(
+                `SELECT u.id, u.email, u.name, u.role, u.must_change, u.disabled,
+                  coalesce(array_agg(p.id ORDER BY p.id) FILTER (WHERE p.id IS NOT NULL), '{}') AS projects
+                 FROM users u LEFT JOIN project_access a ON a.user_id = u.id
+                 LEFT JOIN projects p ON p.id = a.project AND p.archived_at IS NULL
+                 GROUP BY u.id ORDER BY u.name`,
+              )
+            ).rows.map((u) => ({ ...publicUser(u), projects: u.projects })),
           );
         if (!id && req.method === "POST") {
-          const { email, name, role } = await body(req, 2000);
+          const { email, name, role, projects } = await body(req, 50000);
           const mail = String(email || "").trim().toLowerCase(),
             label = String(name || "").trim();
           if (!validEmail(mail) || !label || label.length > 60 || !Object.hasOwn(roles, role))
             return send(400, "Revisa correo, nombre y rol");
-          const password = temporaryPassword();
-          const { rows } = await db.query(
-            "INSERT INTO users(email, name, role, password) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING RETURNING *",
-            [mail, label, role, await hashPassword(password)],
-          );
-          return rows[0] ? send(200, { user: publicUser(rows[0]), password }) : send(409, "Ya existe un usuario con ese correo");
+          // An administrator sees every city: their list is ignored.
+          const list = role === "admin" ? null : cityList(projects);
+          const password = temporaryPassword(),
+            hash = await hashPassword(password);
+          const made = await transaction(async (client) => {
+            const { rows } = await client.query(
+              "INSERT INTO users(email, name, role, password) VALUES ($1, $2, $3, $4) ON CONFLICT (email) DO NOTHING RETURNING *",
+              [mail, label, role, hash],
+            );
+            if (!rows[0]) throw new Reply(409, "Ya existe un usuario con ese correo");
+            if (list) await setAccess(client, rows[0].id, list);
+            return { ...publicUser(rows[0]), projects: await activeAccess(client, rows[0].id) };
+          });
+          return send(200, { user: made, password });
         }
         if (id && people[2] && req.method === "POST") {
           const password = temporaryPassword();
@@ -258,33 +329,115 @@ http
           return rowCount ? send(200, { password }) : send(404, "Usuario inexistente");
         }
         if (id && !people[2] && req.method === "PUT") {
-          const { name, role, disabled } = await body(req, 2000);
+          const { name, role, disabled, projects } = await body(req, 50000);
           const label = String(name || "").trim();
           if (!label || label.length > 60 || !Object.hasOwn(roles, role) || typeof disabled !== "boolean")
             return send(400, "Revisa nombre, rol y estado");
           if (id === user.id && (role !== "admin" || disabled))
             return send(400, "No puedes quitarte el rol de administrador ni desactivarte");
-          const { rowCount } = await db.query("UPDATE users SET name = $1, role = $2, disabled = $3 WHERE id = $4", [
-            label,
-            role,
-            disabled,
-            id,
-          ]);
+          // Saved as editor or reader, access becomes exactly the cities sent now, so a demoted
+          // administrator never keeps every city by accident. An administrator's rows are left alone.
+          const list = role === "admin" ? null : cityList(projects);
+          await transaction(async (client) => {
+            const { rowCount } = await client.query("UPDATE users SET name = $1, role = $2, disabled = $3 WHERE id = $4", [
+              label,
+              role,
+              disabled,
+              id,
+            ]);
+            if (!rowCount) throw new Reply(404, "Usuario inexistente");
+            if (list) await setAccess(client, id, list);
+          });
           if (disabled) await db.query("DELETE FROM sessions WHERE user_id = $1", [id]);
-          return rowCount ? send(200, { ok: true }) : send(404, "Usuario inexistente");
+          return send(200, { ok: true });
         }
         return send(405, "Método no permitido");
       }
-      const fiber = /^\/api\/(local|demo|pon)\/fiber$/.exec(route);
-      if (fiber && req.method === "GET") {
+      const cities = /^\/api\/projects(?:\/([^/]*))?$/.exec(route);
+      if (cities) {
+        const id = cities[1];
+        if (id === undefined && req.method === "GET") {
+          if (url.searchParams.get("all") === "1" && user.role === "admin") {
+            const { rows } = await db.query("SELECT id, name, center, archived_at FROM projects ORDER BY lower(name), id");
+            return send(
+              200,
+              rows.map(({ id, name, center, archived_at }) => ({ id, name, center, archivedAt: archived_at })),
+            );
+          }
+          const { rows } = await db.query(
+            `SELECT p.id, p.name, p.center FROM projects p WHERE p.archived_at IS NULL
+             AND ($1 OR EXISTS (SELECT 1 FROM project_access a WHERE a.project = p.id AND a.user_id = $2))
+             ORDER BY lower(p.name), p.id`,
+            [user.role === "admin", user.id],
+          );
+          return send(200, rows);
+        }
+        if (user.role !== "admin") return send(403, "Solo para administradores");
+        if (id === undefined && req.method === "POST") {
+          const data = (await body(req, 2000)) ?? {};
+          const label = cleanName(data.name);
+          if (!label) return send(400, "Revisa el nombre de la ciudad");
+          const center = data.center ?? null;
+          if (center !== null && !validCenter(center)) return send(400, "Revisa la ubicación de la ciudad");
+          try {
+            const city = await transaction(async (client) => {
+              // One creation at a time, so the free internal name read here is still free when inserted.
+              await client.query("SELECT pg_advisory_xact_lock(hashtext('netora:projects'))");
+              const taken = new Set((await client.query("SELECT id FROM projects")).rows.map((r) => r.id));
+              const cityId = slugify(label, taken);
+              await client.query("INSERT INTO projects(id, name, center) VALUES ($1, $2, $3)", [
+                cityId,
+                label,
+                center && JSON.stringify(center),
+              ]);
+              await client.query("INSERT INTO revisions(project, version, network, author) VALUES ($1, 1, $2, $3)", [
+                cityId,
+                empty(),
+                user.id,
+              ]);
+              return { id: cityId, name: label, center };
+            });
+            return send(200, city);
+          } catch (err) {
+            if (err.code === "23505") return send(409, nameTaken);
+            throw err;
+          }
+        }
+        if (id !== undefined && req.method === "PUT") {
+          if (!validId(id)) return send(404, "Ciudad inexistente");
+          const data = (await body(req, 2000)) ?? {};
+          const label = data.name === undefined ? null : cleanName(data.name);
+          if (data.name !== undefined && !label) return send(400, "Revisa el nombre de la ciudad");
+          if (data.archived !== undefined && typeof data.archived !== "boolean") return send(400, "Revisa los datos de la ciudad");
+          try {
+            const { rowCount } = await db.query(
+              `UPDATE projects SET name = coalesce($2, name),
+                archived_at = CASE WHEN $3::boolean IS NULL THEN archived_at WHEN $3 THEN coalesce(archived_at, now()) END
+               WHERE id = $1`,
+              [id, label, data.archived ?? null],
+            );
+            return rowCount ? send(200, { ok: true }) : send(404, "Ciudad inexistente");
+          } catch (err) {
+            if (err.code !== "23505") throw err;
+            return send(409, data.archived === false && !label ? nameTaken + ". Renombra una de las dos." : nameTaken);
+          }
+        }
+        return send(405, "Método no permitido");
+      }
+      // Every per-city route goes through access() before touching that city's data.
+      const city = /^\/api\/([a-z0-9-]+)(\/fiber|\/stats|\/versions(\/\d{1,9})?)?$/.exec(route);
+      if (!city || !(await access(user, city[1]))) return send(404, "Ruta inexistente");
+      const project = city[1],
+        part = city[2] ?? "";
+      if (part && req.method !== "GET") return send(405, "Método no permitido");
+      if (part === "/fiber") {
         const id = url.searchParams.get("cable"),
           n = url.searchParams.get("n");
         if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || !/^[1-9]\d{0,2}$/.test(n)) return send(400, "Hilo inválido");
-        return send(200, (await db.query(fiberSql, [fiber[1], id, n, id + ":" + n + ":a", id + ":" + n + ":b"])).rows);
+        return send(200, (await db.query(fiberSql, [project, id, n, id + ":" + n + ":a", id + ":" + n + ":b"])).rows);
       }
       // Daily totals for the last 30 days, plus the last version before them as a baseline.
-      const stats = /^\/api\/(local|demo|pon)\/stats$/.exec(route);
-      if (stats && req.method === "GET") {
+      if (part === "/stats") {
         const { rows } = await db.query(
           `WITH daily AS (
              SELECT DISTINCT ON (created_at::date) version, created_at, network FROM revisions
@@ -304,14 +457,14 @@ http
                 SELECT ST_MakeLine(ST_SetSRID(ST_Point((pt->>1)::float, (pt->>0)::float), 4326) ORDER BY i) AS line
                 FROM jsonb_array_elements(c->'points') WITH ORDINALITY AS p(pt, i)) l)::float AS meters
            FROM (SELECT * FROM base UNION ALL SELECT * FROM daily) x ORDER BY x.version`,
-          [stats[1]],
+          [project],
         );
         return send(200, rows);
       }
       // Version history: a page of versions, or one version with the one before it.
-      const versions = /^\/api\/(local|demo|pon)\/versions(?:\/(\d{1,9}))?$/.exec(route);
-      if (versions && req.method === "GET") {
-        if (!versions[2]) {
+      if (part.startsWith("/versions")) {
+        const n = city[3]?.slice(1);
+        if (!n) {
           const before = url.searchParams.get("before");
           if (before !== null && !/^\d{1,9}$/.test(before)) return send(400, "Versión inválida");
           const { rows } = await db.query(
@@ -322,20 +475,18 @@ http
              FROM revisions r LEFT JOIN users u ON u.id = r.author
              WHERE r.project = $1 AND ($2::integer IS NULL OR r.version < $2)
              ORDER BY r.version DESC LIMIT 50`,
-            [versions[1], before],
+            [project, before],
           );
           return send(200, rows);
         }
         const { rows } = await db.query(
           `SELECT r.version, r.created_at, r.network, u.name AS author FROM revisions r LEFT JOIN users u ON u.id = r.author
            WHERE r.project = $1 AND r.version IN ($2::integer, $2::integer - 1) ORDER BY r.version DESC`,
-          [versions[1], versions[2]],
+          [project, n],
         );
-        if (rows[0]?.version !== +versions[2]) return send(404, "Versión inexistente");
+        if (rows[0]?.version !== +n) return send(404, "Versión inexistente");
         return send(200, { ...rows[0], previous: rows[1]?.network ?? null });
       }
-      const project = /^\/api\/(local|demo|pon)$/.exec(route)?.[1];
-      if (!project || !projects.includes(project)) return send(404, "Ruta inexistente");
       if (req.method === "GET")
         return send(
           200,
