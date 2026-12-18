@@ -1427,6 +1427,8 @@ aside .tools .primary { flex: 1 1 auto; }
   color: #5b6966;
   font-size: 13px;
 }
+/* Sin esqueleto detrás del inicio de sesión: aparece al entrar, mientras carga la red. */
+body.signing-in #skeleton { display: none; }
 @keyframes sk-in { to { opacity: 1; } }
 @keyframes sk-shine { to { background-position: -200% 0; } }
 @media (max-width: 760px) {

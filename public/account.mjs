@@ -34,18 +34,23 @@ function modal(html, closable = true) {
   return d;
 }
 export async function session() {
+  // While the login or the forced password change is open, the loading skeleton stays hidden.
+  const gate = (on) => document.body.classList.toggle("signing-in", on);
   for (;;) {
     const res = await fetch("/api/me");
     if (res.status === 401) {
+      gate(true);
       await login();
       continue;
     }
     if (!res.ok) throw Error("Sesión no disponible");
     const data = await res.json();
     if (data.user.mustChange) {
+      gate(true);
       await changePassword(true);
       continue;
     }
+    gate(false);
     return data;
   }
 }
