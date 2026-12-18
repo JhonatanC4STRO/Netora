@@ -44,8 +44,6 @@ const files = {
   "/exchange.mjs":"public/exchange.mjs",
   "/account.mjs": "public/account.mjs",
   "/history.mjs": "public/history.mjs",
-  "/home.mjs": "public/home.mjs",
-  "/home.css": "public/home.css",
   "/zip.js":"node_modules/fflate/esm/browser.js",
   "/planning.mjs": "public/planning.mjs",
   "/cartography.mjs": "public/cartography.mjs",
@@ -62,6 +60,7 @@ const files = {
   "/leaflet.css": "node_modules/leaflet/dist/leaflet.css",
   // Public landing page: the app itself stays at "/".
   "/inicio": "public/landing.html",
+  "/tokens.css": "public/tokens.css",
   "/landing.css": "public/landing.css",
   "/landing.mjs": "public/landing.mjs",
   "/fonts/inter.woff2": "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",

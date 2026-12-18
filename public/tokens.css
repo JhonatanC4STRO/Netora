@@ -1,0 +1,75 @@
+/* Netora · design tokens shared by the app (style.css) and the landing (landing.css).
+   Change a brand value here and both follow. Each sheet maps its own variable names to these. */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/inter.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Brand */
+  --nt-green: #16a34a;
+  --nt-green-dark: #15803d; /* text and filled buttons: 5.0:1 on white */
+  --nt-green-800: #166534;
+  --nt-green-100: #dcfce7;
+  --nt-green-soft: #ecfdf5;
+  --nt-green-line: #bbf7d0;
+  --nt-emerald: #10b981;
+  --nt-emerald-deep: #047857; /* white text on it: 5.5:1 */
+  --nt-orange: #f59e0b;
+  --nt-blue: #3b82f6;
+  --nt-blue-600: #2563eb;
+  --nt-blue-100: #dbeafe;
+  --nt-purple: #8b5cf6;
+
+  /* Neutrals (slate) */
+  --nt-white: #ffffff;
+  --nt-slate-50: #f8fafc;
+  --nt-slate-100: #f1f5f9;
+  --nt-border: #e5e7eb;
+  --nt-border-strong: #d1d5db;
+  --nt-slate-400: #94a3b8;
+  --nt-slate-500: #64748b; /* secondary text: 4.76:1 on white */
+  --nt-slate-600: #475569; /* secondary text in dense UI: 7.6:1 on white */
+  --nt-text: #0f172a;
+
+  /* Status */
+  --nt-red: #c81e3a;
+  --nt-red-bg: #fdecef;
+  --nt-red-line: #f5bcc6;
+  --nt-warn: #b7791f;
+  --nt-warn-bg: #fff6e0;
+  --nt-warn-line: #f2d28b;
+  --nt-teal: #0f8f7f;
+
+  /* Pastel category tones: background + foreground pairs that pass AA */
+  --nt-tone-green-bg: #dcfce7;   --nt-tone-green-fg: #15803d;
+  --nt-tone-blue-bg: #dbeafe;    --nt-tone-blue-fg: #1d4ed8;
+  --nt-tone-purple-bg: #ede9fe;  --nt-tone-purple-fg: #6d28d9;
+  --nt-tone-orange-bg: #fef3c7;  --nt-tone-orange-fg: #b45309;
+  --nt-tone-rose-bg: #ffe4e6;    --nt-tone-rose-fg: #be123c;
+  --nt-tone-emerald-bg: #d1fae5; --nt-tone-emerald-fg: #047857;
+
+  /* Type */
+  --nt-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --nt-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
+
+  /* Shape and depth */
+  --nt-radius-sm: 6px;
+  --nt-radius: 8px;
+  --nt-radius-lg: 12px;
+  --nt-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05);
+  --nt-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+  --nt-shadow-float: 0 4px 18px rgb(15 23 42 / 0.1); /* panels floating over the map */
+  --nt-shadow-lg: 0 2px 4px rgb(15 23 42 / 0.04), 0 24px 48px -24px rgb(21 128 61 / 0.28);
+
+  /* Motion */
+  --nt-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --nt-t-fast: 160ms;
+  --nt-t: 280ms;
+}
