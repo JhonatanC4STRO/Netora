@@ -29,6 +29,7 @@ services:
     environment:
       <<: *db-admin
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Agrega APP_DB_PASSWORD a .env como indica README}
+      NETORA_DOMAIN: ${NETORA_DOMAIN:-}
   app:
     build: .
     restart: unless-stopped

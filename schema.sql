@@ -14,6 +14,16 @@ CREATE TABLE IF NOT EXISTS revisions (
  network jsonb NOT NULL, PRIMARY KEY(project, version)
 );
 ALTER TABLE revisions ADD COLUMN IF NOT EXISTS author integer REFERENCES users;
+CREATE TABLE IF NOT EXISTS projects (
+ id text PRIMARY KEY, name text NOT NULL, archived_at timestamptz, center jsonb,
+ created_at timestamptz DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS projects_name_active ON projects (lower(name)) WHERE archived_at IS NULL;
+CREATE TABLE IF NOT EXISTS project_access (
+ user_id integer REFERENCES users ON DELETE CASCADE,
+ project text REFERENCES projects ON DELETE CASCADE,
+ PRIMARY KEY (user_id, project)
+);
 CREATE OR REPLACE VIEW cable_routes AS
 SELECT project, version, cable->>'id' AS id, line AS geom, ST_Length(line::geography) AS meters
 FROM (SELECT DISTINCT ON (project) * FROM revisions ORDER BY project, version DESC) latest
