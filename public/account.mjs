@@ -140,10 +140,42 @@ function usersDialog(me, roles) {
       .map(([k, v]) => '<option value="' + k + '"' + (k === selected ? " selected" : "") + ">" + v + "</option>")
       .join("");
   const d = modal(
-    '<small>ADMINISTRACIÓN</small><h2>Usuarios</h2><div id="userList">Cargando…</div><div id="secret" role="status"></div><h3>Nuevo usuario</h3><form id="newUser"><label>Nombre<input class="form-control form-control-sm" id="nuName" required maxlength="60"></label><label>Correo<input class="form-control form-control-sm" id="nuEmail" type="email" required maxlength="120"></label><label>Rol<select class="form-select form-select-sm" id="nuRole">' +
+    '<small>ADMINISTRACIÓN</small><h2>Usuarios</h2><div id="userList">Cargando…</div><div id="secret" role="status"></div><h3>Nuevo usuario</h3><form id="newUser"><label>Nombre<input class="form-control form-control-sm" id="nuName" required maxlength="60"></label><label>Correo<input class="form-control form-control-sm" id="nuEmail" type="email" required maxlength="120"></label><label>Rol<select class="form-select form-select-sm" id="nuRole" name="role">' +
       options("editor") +
-      '</select></label><p>Editor dibuja y modifica la red. Lector solo consulta. Administrador además gestiona usuarios.</p><p id="nuError" class="error" role="alert"></p><button class="primary btn btn-success btn-sm">Crear usuario</button></form>',
+      '</select></label><div id="nuCities"></div><p>Editor dibuja y modifica la red. Lector solo consulta. Administrador además gestiona usuarios.</p><p id="nuError" class="error" role="alert"></p><button class="primary btn btn-success btn-sm">Crear usuario</button></form>',
   );
+  // Active cities, then the checkbox group of one form: administrators see them all, locked.
+  let cities = [];
+  const citiesHtml = (chosen, locked) =>
+    '<fieldset class="cities"><legend>Ciudades</legend>' +
+    (cities.length
+      ? cities
+          .map(
+            (c) =>
+              '<label class="check"><input type="checkbox" name="projects" value="' +
+              esc(c.id) +
+              '"' +
+              (locked || chosen.includes(c.id) ? " checked" : "") +
+              (locked ? " disabled" : "") +
+              ">" +
+              esc(c.name) +
+              "</label>",
+          )
+          .join("")
+      : "<p>No hay ciudades activas.</p>") +
+    '<p class="all"' +
+    (locked ? "" : " hidden") +
+    ">El administrador ve todas las ciudades</p></fieldset>";
+  // Role changes on screen: administrators lock every box checked, others show the stored selection.
+  const syncCities = (form, stored) => {
+    const admin = form.elements.role.value === "admin";
+    for (const b of form.querySelectorAll("input[name=projects]")) {
+      b.disabled = admin;
+      b.checked = admin || stored.includes(b.value);
+    }
+    form.querySelector(".cities .all").hidden = !admin;
+  };
+  const chosenIn = (form) => [...form.querySelectorAll("input[name=projects]:checked")].map((b) => b.value);
   const secret = (email, password) => {
     $("secret").innerHTML =
       '<div class="planning"><p>Contraseña temporal de ' +
@@ -154,7 +186,11 @@ function usersDialog(me, roles) {
     $("secret").scrollIntoView({ block: "nearest" });
   };
   async function load() {
-    const list = await api("/api/users");
+    const [list, active] = await Promise.all([api("/api/users"), api("/api/projects")]);
+    cities = active;
+    const keep = chosenIn($("newUser"));
+    $("nuCities").innerHTML = citiesHtml(keep, false);
+    syncCities($("newUser"), keep);
     $("userList").innerHTML = list
       .map(
         (u) =>
@@ -174,7 +210,9 @@ function usersDialog(me, roles) {
           '</select><label class="check"><input type="checkbox" name="active"' +
           (u.disabled ? "" : " checked") +
           (u.id === me.id ? " disabled" : "") +
-          '>Activo</label><div class="tools d-flex flex-wrap gap-2"><button>Guardar</button><button type="button" data-reset>Nueva contraseña</button></div></form>',
+          '>Activo</label>' +
+          citiesHtml(u.projects || [], u.role === "admin") +
+          '<div class="tools d-flex flex-wrap gap-2"><button>Guardar</button><button type="button" data-reset>Nueva contraseña</button></div></form>',
       )
       .join("");
     for (const form of d.querySelectorAll(".userRow")) {
@@ -187,17 +225,21 @@ function usersDialog(me, roles) {
             name: form.elements.name.value.trim(),
             role: form.elements.role.value,
             disabled: !form.elements.active.checked,
+            projects: chosenIn(form),
           });
           await load();
         } catch (err) {
           alert(err.message);
         }
       };
+      form.elements.role.onchange = () => syncCities(form, u.projects || []);
       form.querySelector("[data-reset]").onclick = async () => {
         if (!confirm("¿Generar una contraseña temporal nueva para " + u.email + "? Se cerrarán sus sesiones.")) return;
         try {
-          secret(u.email, (await api("/api/users/" + id + "/reset", "POST", {})).password);
-          await load();
+          const out = await api("/api/users/" + id + "/reset", "POST", {});
+          // Re-render the list first so the password never shows before a list that is about to change.
+          await load().catch(() => {});
+          secret(u.email, out.password);
         } catch (err) {
           alert(err.message);
         }
@@ -212,13 +254,17 @@ function usersDialog(me, roles) {
         name: $("nuName").value.trim(),
         email: $("nuEmail").value.trim(),
         role: $("nuRole").value,
+        projects: chosenIn(e.target),
       });
       e.target.reset();
+      syncCities(e.target, []);
+      // The list is redrawn before the password shows; a failed refresh must not hide it.
+      await load().catch(() => {});
       secret(out.user.email, out.password);
-      await load();
     } catch (err) {
       $("nuError").textContent = err.message;
     }
   };
+  $("nuRole").onchange = () => syncCities($("newUser"), []);
   load().catch((err) => ($("userList").textContent = err.message));
 }

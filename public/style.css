@@ -1171,8 +1171,33 @@ button.strand:hover {
   gap: 6px;
   align-items: center;
 }
-.userRow .check input {
+.userRow .check input,
+.cities .check input {
   width: auto;
+}
+.cities {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cities legend {
+  float: none;
+  width: 100%;
+  margin: 0;
+  font-size: 0.85em;
+}
+.cities .check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.cities .all {
+  width: 100%;
+  margin: 0;
 }
 @media (max-width: 760px) {
   #accountName {

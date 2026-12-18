@@ -177,6 +177,59 @@ try {
   assert.equal(m.errors.length, 0, String(m.errors));
   await m.context().close();
 
+  // 6. The Users screen assigns cities: checkboxes per user, locked for administrators.
+  expect(await asAdmin.put("/api/projects/neiva-prueba", { archived: false }), 200);
+  const lector = await newUser("lector@netora.test", "Lector Prueba", "lector", []);
+  await newUser("admin2@netora.test", "Admin Dos Prueba", "admin", []);
+  const asLector = client();
+  await asLector.enter("lector@netora.test", lector.password, "clave-lector-segura");
+  const u = await open("admin@netora.test", "clave-admin-segura", "#demo");
+  await u.waitForFunction(() => /^Guardado · v\d+/.test(document.querySelector("#status").textContent));
+  await u.click("#account");
+  await u.click("#manageUsers");
+  const row = (email) => u.locator(".userRow", { hasText: email });
+  await row("lector@netora.test").waitFor();
+  const boxes = (email) => row(email).locator("input[name=projects]");
+  // Administrators: every box checked and locked, with the note.
+  assert.ok((await boxes("admin@netora.test").count()) >= 3);
+  assert.ok(await boxes("admin@netora.test").evaluateAll((l) => l.every((b) => b.checked && b.disabled)));
+  assert.ok((await row("admin@netora.test").innerText()).includes("El administrador ve todas las ciudades"));
+  // Switching a stored administrator to editor unlocks the boxes with the stored (empty) selection.
+  await row("admin2@netora.test").locator("select[name=role]").selectOption("editor");
+  assert.ok(await boxes("admin2@netora.test").evaluateAll((l) => l.every((b) => !b.checked && !b.disabled)));
+  await row("admin2@netora.test").locator("select[name=role]").selectOption("admin");
+  assert.ok(await boxes("admin2@netora.test").evaluateAll((l) => l.every((b) => b.checked && b.disabled)));
+  // Grant Neiva Prueba to the reader from the screen.
+  assert.ok(await boxes("lector@netora.test").evaluateAll((l) => l.every((b) => !b.checked)));
+  await row("lector@netora.test").locator("input[name=projects][value=neiva-prueba]").check();
+  // Saving redraws the list: mark the row so the redraw (a new element) can be awaited.
+  const mark = () => row("lector@netora.test").evaluate((f) => (f.dataset.old = "1"));
+  const redrawn = () =>
+    u.waitForFunction(() => {
+      const f = [...document.querySelectorAll(".userRow")].find((x) => x.textContent.includes("lector@netora.test"));
+      return f && !f.dataset.old;
+    });
+  await mark();
+  await row("lector@netora.test").locator("button", { hasText: "Guardar" }).click();
+  await redrawn();
+  assert.ok(await row("lector@netora.test").locator("input[value=neiva-prueba]").isChecked());
+  assert.deepEqual((await asAdmin.get("/api/users")).body.find((x) => x.email === "lector@netora.test").projects, ["neiva-prueba"]);
+  // Saving only the name keeps the cities (projects is always sent).
+  await row("lector@netora.test").locator("input[name=name]").fill("Lector Renombrado");
+  await mark();
+  await row("lector@netora.test").locator("button", { hasText: "Guardar" }).click();
+  await redrawn();
+  assert.equal(await row("lector@netora.test").locator("input[name=name]").inputValue(), "Lector Renombrado");
+  assert.deepEqual((await asAdmin.get("/api/users")).body.find((x) => x.email === "lector@netora.test").projects, ["neiva-prueba"]);
+  assert.equal(u.errors.length, 0, String(u.errors));
+  await u.context().close();
+  // The reader sees only that city, read-only.
+  const r = await open("lector@netora.test", "clave-lector-segura", "#demo");
+  await r.waitForFunction(() => document.querySelector("#status").textContent.includes("Solo lectura"));
+  assert.deepEqual(await options(r), ["Neiva Prueba"]);
+  assert.equal(r.errors.length, 0, String(r.errors));
+  await r.context().close();
+
   console.log("Selector de ciudad verificado");
 } finally {
   await browser.close();
