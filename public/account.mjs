@@ -22,7 +22,7 @@ export async function api(path, method = "GET", data) {
     });
   return out;
 }
-function modal(html, closable = true) {
+export function modal(html, closable = true) {
   const d = document.createElement("dialog");
   d.className = "tree calc account";
   d.innerHTML = (closable ? '<button class="dismiss btn btn-sm btn-outline-secondary" type="button">Cerrar</button>' : "") + html;

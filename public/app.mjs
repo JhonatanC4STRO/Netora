@@ -19,6 +19,7 @@ const $ = (id) => document.getElementById(id),
     s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 import { cartography } from "./cartography.mjs";
 import { api, session, accountMenu } from "./account.mjs";
+import { openCities as manageCities } from "./cities.mjs";
 import { pickProject } from "./projects.mjs";
 const map = L.map("map", {
   zoomControl: false,
@@ -285,8 +286,21 @@ if (project) {
     localStorage.setItem("netora.project", project);
   } catch {}
 }
-// Replaced by the city manager (cities.mjs).
-function openCities() {}
+// City-center lookup for new cities: Nominatim restricted to Colombia; null when it fails.
+async function cityCenter(q) {
+  try {
+    const res = await fetch(
+      "https://nominatim.openstreetmap.org/search?" +
+        new URLSearchParams({ q, format: "jsonv2", limit: "1", "accept-language": "es", countrycodes: "co" }),
+    );
+    if (!res.ok) return null;
+    const [hit] = await res.json();
+    return hit ? [+hit.lat, +hit.lon] : null;
+  } catch {
+    return null;
+  }
+}
+const openCities = () => manageCities({ current: project, geocode: cityCenter });
 $("project").replaceChildren(...cities.map((c) => new Option(c.name, c.id)));
 if (me.role === "admin") {
   const rule = new Option("──────");

@@ -1,6 +1,6 @@
 // City selector and app startup in the browser (Edge). Needs a stack started with
 // NETORA_AUTH=1 (see README). Creates users ending in @netora.test and cities whose id starts
-// with "neiva-prueba", and removes them, with their access and revisions, at the start and end.
+// with "neiva-prueba" or "pitalito", and removes them, with their access and revisions, at the start and end.
 // Cases are numbered sections inside the try block: append new ones before the final log.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -12,9 +12,9 @@ const sql = (q) => sh("exec", "-T", "db", "psql", "-U", "postgres", "-d", "netor
 const testUsers = "SELECT id FROM users WHERE email LIKE '%@netora.test'";
 const cleanup = () =>
   sql(
-    `DELETE FROM project_access WHERE project LIKE 'neiva-prueba%' OR user_id IN (${testUsers});
-     DELETE FROM revisions WHERE project LIKE 'neiva-prueba%' OR author IN (${testUsers});
-     DELETE FROM projects WHERE id LIKE 'neiva-prueba%';
+    `DELETE FROM project_access WHERE project LIKE 'neiva-prueba%' OR project LIKE 'pitalito%' OR user_id IN (${testUsers});
+     DELETE FROM revisions WHERE project LIKE 'neiva-prueba%' OR project LIKE 'pitalito%' OR author IN (${testUsers});
+     DELETE FROM projects WHERE id LIKE 'neiva-prueba%' OR id LIKE 'pitalito%';
      DELETE FROM users WHERE email LIKE '%@netora.test'`,
   );
 
@@ -126,6 +126,56 @@ try {
   await e.waitForFunction(() => document.querySelector("#status").textContent.includes("Ya no tienes acceso"));
   assert.equal(e.errors.length, 0, String(e.errors));
   await e.context().close();
+
+  // 5. The admin manages cities from the dialog: create, rename, archive, restore.
+  const m = await open("admin@netora.test", "clave-admin-segura", "#demo");
+  await m.waitForFunction(() => /^Guardado · v\d+/.test(document.querySelector("#status").textContent));
+  await m.route("https://nominatim.openstreetmap.org/**", (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: '[{"lat":"1.85","lon":"-76.05","display_name":"Pitalito"}]',
+    }),
+  );
+  const dlg = m.locator("dialog[open]");
+  const manage = async () => {
+    await m.selectOption("#project", "__manage");
+    await dlg.waitFor();
+    await dlg.locator("li").first().waitFor();
+  };
+  await manage();
+  await dlg.locator("li", { hasText: "Bogotá · Ejemplo" }).waitFor();
+  await dlg.locator("input[name=cityName]").fill("Pitalito Prueba");
+  await dlg.locator("button", { hasText: "Crear" }).click();
+  await m.waitForFunction(() => location.hash === "#pitalito-prueba");
+  await m.waitForFunction(() => /^Guardado · v\d+/.test(document.querySelector("#status").textContent));
+  assert.equal(await m.inputValue("#project"), "pitalito-prueba");
+  assert.ok((await options(m)).includes("Pitalito Prueba"));
+  const made = (await asAdmin.get("/api/projects?all=1")).body.find((c) => c.id === "pitalito-prueba");
+  assert.ok(Math.abs(made.center[0] - 1.85) < 0.01 && Math.abs(made.center[1] + 76.05) < 0.01, JSON.stringify(made));
+  // Each action reloads the page so the selector follows; the dialog is reopened to act again.
+  const act = async (city, button, answer) => {
+    m.removeAllListeners("dialog");
+    m.on("dialog", (d) => d.accept(d.type() === "prompt" ? answer : undefined));
+    await manage();
+    const reload = m.waitForEvent("load");
+    await dlg.locator("li", { hasText: city }).locator("button", { hasText: button }).click();
+    await reload;
+    await m.waitForFunction(() => document.querySelector("#project").options.length > 1);
+  };
+  await act("Pitalito Prueba", "Renombrar", "Pitalito Sur Prueba");
+  assert.ok((await options(m)).includes("Pitalito Sur Prueba"));
+  assert.ok(!(await options(m)).includes("Pitalito Prueba"));
+  await act("Pitalito Sur Prueba", "Archivar");
+  assert.ok(!(await options(m)).includes("Pitalito Sur Prueba"));
+  await manage();
+  assert.ok((await dlg.locator("li", { hasText: "Pitalito Sur Prueba" }).innerText()).includes("archivada el"));
+  await m.keyboard.press("Escape");
+  await act("Pitalito Sur Prueba", "Restaurar");
+  assert.ok((await options(m)).includes("Pitalito Sur Prueba"));
+  assert.equal(m.errors.length, 0, String(m.errors));
+  await m.context().close();
 
   console.log("Selector de ciudad verificado");
 } finally {

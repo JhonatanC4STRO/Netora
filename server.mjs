@@ -45,6 +45,7 @@ const files = {
   "/exchange.mjs":"public/exchange.mjs",
   "/account.mjs": "public/account.mjs",
   "/projects.mjs": "projects.mjs",
+  "/cities.mjs": "public/cities.mjs",
   "/history.mjs": "public/history.mjs",
   "/zip.js":"node_modules/fflate/esm/browser.js",
   "/planning.mjs": "public/planning.mjs",
