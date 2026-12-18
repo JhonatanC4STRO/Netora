@@ -34,7 +34,7 @@ try {
   const login = async (email, password) => {
     await p.fill("#loginEmail", email);
     await p.fill("#loginPassword", password);
-    await p.click("#loginForm .primary");
+    await p.click("#loginSubmit");
   };
   const replace = async (current, next) => {
     await p.fill("#pwCurrent", current);
@@ -42,10 +42,13 @@ try {
     await p.fill("#pwRepeat", next);
     await p.click("#passwordForm .primary");
   };
+  // Without a session the app sends you to its own login page and keeps the project.
   await p.goto(base + "/app#demo", { waitUntil: "domcontentloaded" });
+  await p.waitForURL("**/login#demo");
   await login("admin@netora.test", "incorrecta-123");
   await p.waitForFunction(() => document.querySelector("#loginError").textContent.includes("incorrectos"));
   await login("ADMIN@netora.test", temp);
+  await p.waitForURL("**/app#demo");
   // Temporary password must be replaced before reaching the network.
   await p.waitForSelector("#passwordForm");
   assert.equal(await p.evaluate(async () => (await fetch("/api/demo")).status), 403);

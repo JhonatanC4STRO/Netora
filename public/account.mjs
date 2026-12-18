@@ -34,14 +34,14 @@ function modal(html, closable = true) {
   return d;
 }
 export async function session() {
-  // While the login or the forced password change is open, the loading skeleton stays hidden.
+  // While the forced password change is open, the loading skeleton stays hidden.
   const gate = (on) => document.body.classList.toggle("signing-in", on);
   for (;;) {
     const res = await fetch("/api/me");
     if (res.status === 401) {
-      gate(true);
-      await login();
-      continue;
+      // The session ended: the login page brings the visitor back here afterwards.
+      location.replace("/login" + location.hash);
+      return new Promise(() => {});
     }
     if (!res.ok) throw Error("Sesión no disponible");
     const data = await res.json();
@@ -53,29 +53,6 @@ export async function session() {
     gate(false);
     return data;
   }
-}
-function login() {
-  return new Promise((resolve) => {
-    const d = modal(
-      '<small>NETORA</small><h2>Iniciar sesión</h2><form id="loginForm"><label>Correo<input class="form-control form-control-sm" id="loginEmail" type="email" required autocomplete="username"></label><label>Contraseña<input class="form-control form-control-sm" id="loginPassword" type="password" required autocomplete="current-password"></label><p id="loginError" class="error" role="alert"></p><button class="primary btn btn-success btn-sm">Entrar</button></form>',
-      false,
-    );
-    $("loginForm").onsubmit = async (e) => {
-      e.preventDefault();
-      $("loginError").textContent = "";
-      try {
-        await api("/api/login", "POST", {
-          email: $("loginEmail").value,
-          password: $("loginPassword").value,
-        });
-        d.close();
-        resolve();
-      } catch (err) {
-        $("loginError").textContent = err.message;
-      }
-    };
-    $("loginEmail").focus();
-  });
 }
 export function changePassword(forced) {
   return new Promise((resolve) => {
@@ -135,7 +112,7 @@ export function accountMenu(user, roles) {
       };
     $("logout").onclick = async () => {
       await api("/api/logout", "POST", {}).catch(() => {});
-      location.reload();
+      location.replace("/login");
     };
   };
 }

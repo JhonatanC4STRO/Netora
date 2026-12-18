@@ -19,6 +19,8 @@ const $ = (id) => document.getElementById(id),
     s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 import { cartography } from "./cartography.mjs";
 import { session, accountMenu } from "./account.mjs";
+// Toolbar icons right away, so the header looks finished while the network loads.
+lucide.createIcons();
 const map = L.map("map", {
   zoomControl: false,
   minZoom: 2,

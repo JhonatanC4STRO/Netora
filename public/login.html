@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Iniciar sesión · Netora</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#15803D" />
+  <link rel="icon" href="data:," />
+  <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/bootstrap.min.css" />
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/login.css" />
+</head>
+<body>
+  <main class="login">
+    <a class="logo" href="/" aria-label="Netora, volver al inicio">
+      <span class="logo__mark" aria-hidden="true"><i data-lucide="network"></i></span>
+      <span>Netora</span>
+    </a>
+    <section class="login__card" aria-labelledby="loginTitle">
+      <h1 id="loginTitle">Iniciar sesión</h1>
+      <p class="login__lead">Entra con tu correo para abrir el mapa de tu red.</p>
+      <form id="loginForm" novalidate>
+        <label class="form-label" for="loginEmail">Correo</label>
+        <input class="form-control" id="loginEmail" type="email" required autocomplete="username" autofocus />
+        <label class="form-label" for="loginPassword">Contraseña</label>
+        <input class="form-control" id="loginPassword" type="password" required autocomplete="current-password" />
+        <p id="loginError" class="login__error" role="alert"></p>
+        <button class="btn btn-success w-100" id="loginSubmit">Entrar</button>
+      </form>
+    </section>
+    <a class="login__back" href="/"><i data-lucide="arrow-left"></i> Volver al inicio</a>
+  </main>
+  <script src="/icons.js"></script>
+  <script type="module" src="/login.mjs"></script>
+</body>
+</html>
