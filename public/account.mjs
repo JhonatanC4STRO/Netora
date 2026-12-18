@@ -25,7 +25,7 @@ export async function api(path, method = "GET", data) {
 function modal(html, closable = true) {
   const d = document.createElement("dialog");
   d.className = "tree calc account";
-  d.innerHTML = (closable ? '<button class="dismiss" type="button">Cerrar</button>' : "") + html;
+  d.innerHTML = (closable ? '<button class="dismiss btn btn-sm btn-outline-secondary" type="button">Cerrar</button>' : "") + html;
   document.body.append(d);
   if (closable) d.querySelector(".dismiss").onclick = () => d.close();
   else d.addEventListener("cancel", (e) => e.preventDefault());
@@ -52,7 +52,7 @@ export async function session() {
 function login() {
   return new Promise((resolve) => {
     const d = modal(
-      '<small>NETORA</small><h2>Iniciar sesión</h2><form id="loginForm"><label>Correo<input id="loginEmail" type="email" required autocomplete="username"></label><label>Contraseña<input id="loginPassword" type="password" required autocomplete="current-password"></label><p id="loginError" class="error" role="alert"></p><button class="primary">Entrar</button></form>',
+      '<small>NETORA</small><h2>Iniciar sesión</h2><form id="loginForm"><label>Correo<input class="form-control form-control-sm" id="loginEmail" type="email" required autocomplete="username"></label><label>Contraseña<input class="form-control form-control-sm" id="loginPassword" type="password" required autocomplete="current-password"></label><p id="loginError" class="error" role="alert"></p><button class="primary btn btn-success btn-sm">Entrar</button></form>',
       false,
     );
     $("loginForm").onsubmit = async (e) => {
@@ -79,7 +79,7 @@ export function changePassword(forced) {
         (forced ? "Elige tu contraseña" : "Cambiar contraseña") +
         "</h2>" +
         (forced ? "<p>Entraste con una contraseña temporal. Reemplázala para continuar.</p>" : "") +
-        '<form id="passwordForm"><label>Contraseña actual<input id="pwCurrent" type="password" required autocomplete="current-password"></label><label>Nueva contraseña · mínimo 10 caracteres<input id="pwNext" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label><label>Repite la nueva<input id="pwRepeat" type="password" required autocomplete="new-password"></label><p id="pwError" class="error" role="alert"></p><button class="primary">Guardar contraseña</button></form>',
+        '<form id="passwordForm"><label>Contraseña actual<input class="form-control form-control-sm" id="pwCurrent" type="password" required autocomplete="current-password"></label><label>Nueva contraseña · mínimo 10 caracteres<input class="form-control form-control-sm" id="pwNext" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label><label>Repite la nueva<input class="form-control form-control-sm" id="pwRepeat" type="password" required autocomplete="new-password"></label><p id="pwError" class="error" role="alert"></p><button class="primary btn btn-success btn-sm">Guardar contraseña</button></form>',
       !forced,
     );
     d.addEventListener("close", () => resolve(false));
@@ -114,9 +114,9 @@ export function accountMenu(user, roles) {
         "</p>" +
         (user.local
           ? ""
-          : '<div class="tools"><button id="ownPassword">Cambiar contraseña</button>' +
+          : '<div class="tools d-flex flex-wrap gap-2"><button id="ownPassword">Cambiar contraseña</button>' +
             (user.role === "admin" ? '<button id="manageUsers">Usuarios</button>' : "") +
-            '<button id="logout" class="primary">Salir</button></div>'),
+            '<button id="logout" class="primary btn btn-success btn-sm">Salir</button></div>'),
     );
     if (user.local) return;
     $("ownPassword").onclick = () => {
@@ -140,9 +140,9 @@ function usersDialog(me, roles) {
       .map(([k, v]) => '<option value="' + k + '"' + (k === selected ? " selected" : "") + ">" + v + "</option>")
       .join("");
   const d = modal(
-    '<small>ADMINISTRACIÓN</small><h2>Usuarios</h2><div id="userList">Cargando…</div><div id="secret" role="status"></div><h3>Nuevo usuario</h3><form id="newUser"><label>Nombre<input id="nuName" required maxlength="60"></label><label>Correo<input id="nuEmail" type="email" required maxlength="120"></label><label>Rol<select id="nuRole">' +
+    '<small>ADMINISTRACIÓN</small><h2>Usuarios</h2><div id="userList">Cargando…</div><div id="secret" role="status"></div><h3>Nuevo usuario</h3><form id="newUser"><label>Nombre<input class="form-control form-control-sm" id="nuName" required maxlength="60"></label><label>Correo<input class="form-control form-control-sm" id="nuEmail" type="email" required maxlength="120"></label><label>Rol<select class="form-select form-select-sm" id="nuRole">' +
       options("editor") +
-      '</select></label><p>Editor dibuja y modifica la red. Lector solo consulta. Administrador además gestiona usuarios.</p><p id="nuError" class="error" role="alert"></p><button class="primary">Crear usuario</button></form>',
+      '</select></label><p>Editor dibuja y modifica la red. Lector solo consulta. Administrador además gestiona usuarios.</p><p id="nuError" class="error" role="alert"></p><button class="primary btn btn-success btn-sm">Crear usuario</button></form>',
   );
   const secret = (email, password) => {
     $("secret").innerHTML =
@@ -165,16 +165,16 @@ function usersDialog(me, roles) {
           "</b>" +
           (u.mustChange ? " · contraseña temporal" : "") +
           (u.disabled ? " · desactivado" : "") +
-          '</p><input name="name" required maxlength="60" aria-label="Nombre" value="' +
+          '</p><input class="form-control form-control-sm" name="name" required maxlength="60" aria-label="Nombre" value="' +
           esc(u.name) +
-          '"><select name="role" aria-label="Rol"' +
+          '"><select class="form-select form-select-sm" name="role" aria-label="Rol"' +
           (u.id === me.id ? " disabled" : "") +
           ">" +
           options(u.role) +
           '</select><label class="check"><input type="checkbox" name="active"' +
           (u.disabled ? "" : " checked") +
           (u.id === me.id ? " disabled" : "") +
-          '>Activo</label><div class="tools"><button>Guardar</button><button type="button" data-reset>Nueva contraseña</button></div></form>',
+          '>Activo</label><div class="tools d-flex flex-wrap gap-2"><button>Guardar</button><button type="button" data-reset>Nueva contraseña</button></div></form>',
       )
       .join("");
     for (const form of d.querySelectorAll(".userRow")) {

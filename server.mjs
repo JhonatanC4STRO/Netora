@@ -41,6 +41,7 @@ LEFT JOIN LATERAL (SELECT c FROM jsonb_array_elements(r.network->'cables') c WHE
 LEFT JOIN users u ON u.id = r.author
 ORDER BY r.version DESC`;
 const files = {
+  "/bootstrap.min.css": "node_modules/bootstrap/dist/css/bootstrap.min.css",
   "/exchange.mjs":"public/exchange.mjs",
   "/account.mjs": "public/account.mjs",
   "/history.mjs": "public/history.mjs",

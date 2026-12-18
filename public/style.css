@@ -1291,3 +1291,87 @@ button.strand:hover {
   box-sizing: border-box;
   font: inherit;
 }
+
+/* Bootstrap controls in the map workspace */
+#project { width: auto; max-width: 175px; padding-right: 2rem; }
+header nav .btn, .tools .btn, .bases .btn, .item.list-group-item {
+  display: flex;
+  align-items: center;
+}
+header nav .btn { background-color: #198754; border-color: #198754; color: white; }
+header nav .btn:hover { background-color: #146c43; }
+header nav .btn.primary { background-color: #ed781c; border-color: #ed781c; }
+.btn.primary:not(nav button) { background-color: var(--bs-success); border-color: var(--bs-success); }
+.btn.primary:not(nav button):hover { background-color: #146c43; }
+.item.list-group-item { gap: .5rem; text-align: left; justify-content: flex-start; }
+.item.list-group-item:hover { background: var(--bs-tertiary-bg); }
+.form-select.form-select-sm { padding-right: 2rem; }
+dialog label:has(.form-control, .form-select), aside label:has(.form-control, .form-select) { width: 100%; }
+dialog { max-height: 92dvh; overflow-y: auto; }
+dialog .tools select { min-width: 0; }
+dialog input[type="color"] { height: 38px; }
+#locate.input-group { flex-wrap: nowrap; }
+#locate.input-group input { min-width: 0; }
+@media (max-width: 1250px) {
+  header nav .btn:not(#earth) {font-size: 0; gap: 0; padding: 7px;}
+}
+@media (max-width: 760px) {
+  #project {max-width: 38%;}
+  header nav .btn:not(#earth) {padding: 7px 2px;}
+}
+
+/* Panel toggle: a tab on the panel's edge (beside it on desktop, above it on the phone). */
+main { position: relative; }
+#panelToggle {
+  position: absolute;
+  z-index: 1000;
+  top: 50%;
+  left: var(--rail);
+  transform: translateY(-50%);
+  width: 22px;
+  height: 56px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: #42716c;
+  background: #fff;
+  border: 1px solid #c7ced1;
+  border-left: 0;
+  border-radius: 0 7px 7px 0;
+  box-shadow: 3px 0 6px #15252e1f;
+  cursor: pointer;
+}
+#panelToggle:hover { background: #ecfaf0; color: #165939; }
+#panelToggle:focus-visible { outline: 2px solid #198754; outline-offset: 2px; }
+#panelToggle svg { width: 18px; height: 18px; transition: transform 0.15s; }
+.expanded #panelToggle { left: 0; }
+.expanded #panelToggle svg { transform: rotate(180deg); }
+
+/* Buttons in a panel row keep their label on one line and wrap to the next row instead of clipping. */
+aside .tools .btn { white-space: nowrap; }
+aside .tools .primary { flex: 1 1 auto; }
+
+/* Tablet: the toolbar needs the room, so the logo keeps only its icon. */
+@media (min-width: 761px) and (max-width: 940px) {
+  header strong { font-size: 0; gap: 0; }
+  #project { min-width: 120px; }
+}
+
+@media (max-width: 760px) {
+  #panelToggle {
+    top: 55%;
+    left: 50%;
+    transform: translate(-50%, -100%);
+    width: 64px;
+    height: 22px;
+    border: 1px solid #c7ced1;
+    border-bottom: 0;
+    border-radius: 9px 9px 0 0;
+    box-shadow: 0 -3px 6px #15252e1f;
+  }
+  #panelToggle svg { transform: rotate(-90deg); }
+  /* Leave the bottom strip to the tab so it never covers the map credits. */
+  #map .leaflet-bottom { bottom: 22px; }
+  .expanded #panelToggle { top: 100%; left: 50%; }
+  .expanded #panelToggle svg { transform: rotate(90deg); }
+}

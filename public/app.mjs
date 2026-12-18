@@ -65,12 +65,20 @@ $("locate").onsubmit = (e) => {
   }
   found([+pair[1], +pair[2]]);
 };
-$("expand").onclick = () => {
-  const large = document.body.classList.toggle("expanded");
-  $("expand").setAttribute("aria-pressed", large);
-  $("expand").title = large ? "Restaurar panel" : "Ampliar mapa";
+// The side panel can be hidden from its edge tab or from "Ampliar mapa"; both share one state.
+function setPanel(open) {
+  document.body.classList.toggle("expanded", !open);
+  $("expand").setAttribute("aria-pressed", !open);
+  $("expand").title = open ? "Ampliar mapa" : "Restaurar panel";
+  $("panelToggle").setAttribute("aria-expanded", open);
+  $("panelToggle").title = open ? "Ocultar panel" : "Mostrar panel";
+  $("panelToggle").setAttribute("aria-label", $("panelToggle").title);
+  localStorage.setItem("netora.panel", open ? "open" : "closed");
   map.invalidateSize();
-};
+}
+const panelOpen = () => !document.body.classList.contains("expanded");
+$("expand").onclick = $("panelToggle").onclick = () => setPanel(!panelOpen());
+if (localStorage.getItem("netora.panel") === "closed") setPanel(false);
 new ResizeObserver(() => map.invalidateSize()).observe($("map"));
 $("quickTree").onclick = () => {
   if (net && !busy) tree();
@@ -453,11 +461,15 @@ function pick(id) {
       start = id;
       render();
     } else if (id !== start) create(null, id);
-  } else if (mode === "browse") reset(id);
+  } else if (mode === "browse") {
+    // Selecting an element shows its sheet, so bring the panel back if it was hidden.
+    if (!panelOpen()) setPanel(true);
+    reset(id);
+  }
 }
 function inventory() {
   return (
-    '<small>PROYECTO COMPLETO</small><h2>Inventario de red</h2><div class="stats">' +
+    '<small>PROYECTO COMPLETO</small><h2>Inventario de red</h2><div class="stats d-flex justify-content-around text-center">' +
     [
       [net.nodes, "Nodos"],
       [net.cables, "Cables"],
@@ -466,12 +478,12 @@ function inventory() {
     ]
       .map(([a, t]) => "<div><b>" + a.length + "</b>" + t + "</div>")
       .join("") +
-    '</div><input id="search" placeholder="Buscar en la red…" aria-label="Buscar"><div id="items">' +
+    '</div><input class="form-control form-control-sm" id="search" placeholder="Buscar en la red…" aria-label="Buscar"><div id="items" class="list-group list-group-flush">' +
     [...net.nodes, ...net.cables]
       .filter(inFolder)
       .map(
         (x) =>
-          '<button class="item" data-id="' +
+          '<button class="item list-group-item list-group-item-action" data-id="' +
           x.id +
           '" data-search="' +
           esc(
@@ -495,7 +507,7 @@ function inventory() {
 }
 function detail(x) {
   let html =
-    '<button id="back">' +
+    '<button class="btn btn-outline-secondary btn-sm" id="back">' +
     icon("arrow-left") +
     "Inventario</button><h2>" +
     name(x.id) +
@@ -520,17 +532,17 @@ function detail(x) {
         .join("");
     if (all.length)
       html +=
-        '<h3>Trazar desde este nodo</h3><select id="origin">' +
+        '<h3>Trazar desde este nodo</h3><select class="form-select form-select-sm" id="origin">' +
         options(all) +
-        '</select><button class="primary" id="trace">Trazar hilo</button>';
+        '</select><button class="primary btn btn-success btn-sm" id="trace">Trazar hilo</button>';
     if (
       new Set(free.map((a) => a.cable)).size > 1 &&
       ["Manga", "NAP"].includes(x.kind)
     ) {
       html +=
-        '<h3>Nueva fusión</h3><select id="one">' +
+        '<h3>Nueva fusión</h3><select class="form-select form-select-sm" id="one">' +
         options(free) +
-        '</select><select id="two"></select><button id="join">Fusionar</button>';
+        '</select><select class="form-select form-select-sm" id="two"></select><button class="btn btn-outline-secondary btn-sm" id="join">Fusionar</button>';
     }
     net.splices.forEach(([a, b], i) => {
       const f = all.find((t) => t.key === a);
@@ -554,7 +566,7 @@ function detail(x) {
       [x.a, x.b]
         .map(
           (id) =>
-            '<button class="item" data-id="' +
+            '<button class="item list-group-item list-group-item-action" data-id="' +
             id +
             '">' +
             name(id) +
@@ -719,7 +731,7 @@ function render() {
     $("panel").innerHTML =
       "<small>SIMULACIÓN DE CORTE</small><h2>" +
       name(x.id) +
-      '</h2><button id="exitCut">Finalizar simulación</button><div class="impact" role="status"><b>' +
+      '</h2><button id="exitCut">Finalizar simulación</button><div class="impact alert alert-danger" role="status"><b>' +
       simulation.lost.size +
       " ONU sin ruta por el corte</b><p>" +
       simulation.retained +
@@ -729,7 +741,7 @@ function render() {
       [...simulation.lost]
         .map(
           (id) =>
-            '<button class="item" data-focus="' +
+            '<button class="item list-group-item list-group-item-action" data-focus="' +
             id +
             '">' +
             icon("unplug") +
@@ -771,7 +783,7 @@ function render() {
   if (x && !x.kind) {
     $("rename").insertAdjacentHTML(
       "afterend",
-      '<button id="cut">Simular corte</button>',
+      '<button class="btn btn-outline-secondary btn-sm" id="cut">Simular corte</button>',
     );
     $("cut").onclick = () => {
       if (busy) return;
@@ -877,7 +889,7 @@ function enhance(x) {
         net.cables.reduce((s, c) => s + length(c), 0) +
         " m de trazado · " +
         net.cables.reduce((s, c) => s + installed(c, 0), 0) +
-        ' m de reserva</p><button id="geo">Descargar GeoJSON</button>',
+        ' m de reserva</p><button class="btn btn-outline-secondary btn-sm" id="geo">Descargar GeoJSON</button>',
     );
     $("geo").onclick = () => {
       const features = [...net.nodes, ...net.cables].map(
@@ -921,9 +933,9 @@ function enhance(x) {
     .querySelector("h2")
     .insertAdjacentHTML(
       "afterend",
-      '<div class="tools"><button id="rename">Renombrar</button>' +
+      '<div class="tools d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary btn-sm" id="rename">Renombrar</button>' +
         (show
-          ? '<button class="primary" id="tray">Abrir bandeja</button>'
+          ? '<button class="primary btn btn-success btn-sm" id="tray">Abrir bandeja</button>'
           : "") +
         "</div><p>" +
         (x.kind
@@ -956,7 +968,7 @@ function enhance(x) {
             (k) =>
               "<label>" +
               name(x[k]) +
-              ' (m)<input required type="number" min="0" max="100000" step="1" id="slack' +
+              ' (m)<input class="form-control form-control-sm" required type="number" min="0" max="100000" step="1" id="slack' +
               k +
               '" value="' +
               (x[k === "a" ? "slackA" : "slackB"] ?? 0) +
@@ -1092,7 +1104,7 @@ function tray(x, cables) {
     terms[x.kind][0] +
     "</small><h2>" +
     name(x.id) +
-    '</h2><div class="tools"><select aria-label="Cable izquierdo" id="left"></select><select aria-label="Cable derecho" id="right"></select></div><p>Selecciona un hilo libre de cada lado para unirlos. Pulsa un hilo conectado para separarlo.</p><div class="board"><div id="rows"></div></div><p id="summary" aria-live="polite"></p><div class="tools"><button id="batch">Unir iguales libres</button><button id="closeTray">Cancelar</button><button class="primary" id="commit">Guardar cambios</button></div>';
+    '</h2><div class="tools d-flex flex-wrap gap-2"><select class="form-select form-select-sm" aria-label="Cable izquierdo" id="left"></select><select class="form-select form-select-sm" aria-label="Cable derecho" id="right"></select></div><p>Selecciona un hilo libre de cada lado para unirlos. Pulsa un hilo conectado para separarlo.</p><div class="board"><div id="rows"></div></div><p id="summary" aria-live="polite"></p><div class="tools d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary btn-sm" id="batch">Unir iguales libres</button><button class="btn btn-outline-secondary btn-sm" id="closeTray">Cancelar</button><button class="primary btn btn-success btn-sm" id="commit">Guardar cambios</button></div>';
   let draft = structuredClone(net.splices),
     active = null;
   const blocked = new Set(
@@ -1242,7 +1254,7 @@ function optical(x) {
       .querySelector(".tools")
       .insertAdjacentHTML(
         "afterend",
-        '<button id="power" class="primary">Presupuesto óptico</button>',
+        '<button id="power" class="primary btn btn-success btn-sm">Presupuesto óptico</button>',
       );
     $("power").onclick = () => powerPanel(x.id);
     clientCard(x);
@@ -1259,7 +1271,7 @@ function optical(x) {
         (count
           ? busyPorts + " de " + count + " salidas conectadas"
           : "Trazabilidad de fibra") +
-        '</h3><button id="tree">Árbol óptico →</button><button id="power">Presupuesto óptico</button><button id="pickCut">Simular corte</button></div>',
+        '</h3><button class="btn btn-outline-secondary btn-sm" id="tree">Árbol óptico →</button><button class="btn btn-outline-secondary btn-sm" id="power">Presupuesto óptico</button><button class="btn btn-outline-secondary btn-sm" id="pickCut">Simular corte</button></div>',
     );
     $("tree").onclick = tree;
     $("power").onclick = () => powerPanel();
@@ -1271,7 +1283,7 @@ function optical(x) {
       }
       d.insertAdjacentHTML(
         "beforeend",
-        '<label>Cable<select id="targetCable"></select></label><p>Solo se simula la interrupción. La red se conserva.</p><button id="runCut" class="primary">Simular corte</button>',
+        '<label>Cable<select class="form-select form-select-sm" id="targetCable"></select></label><p>Solo se simula la interrupción. La red se conserva.</p><button id="runCut" class="primary btn btn-success btn-sm">Simular corte</button>',
       );
       $("targetCable").replaceChildren(
         ...net.cables.map(
@@ -1292,7 +1304,7 @@ function optical(x) {
   if (!x.ports) {
     tools.insertAdjacentHTML(
       "afterend",
-      '<div class="split"><label>Divisor óptico<select id="ratio">' +
+      '<div class="split"><label>Divisor óptico<select class="form-select form-select-sm" id="ratio">' +
         [2, 4, 8, 16, 32, 64]
           .map(
             (n) =>
@@ -1352,7 +1364,7 @@ function optical(x) {
         .join("") +
       '</div><div id="assign"></div>' +
       (x.kind === "NAP" && editable && use.free
-        ? '<button class="primary" id="newClient">Asignar cliente nuevo</button>'
+        ? '<button class="primary btn btn-success btn-sm" id="newClient">Asignar cliente nuevo</button>'
         : "") +
       (!p.some(Boolean)
         ? '<button id="uninstall">Retirar splitter</button>'
@@ -1392,7 +1404,7 @@ function optical(x) {
         $("assign").innerHTML =
           "<label>" +
           (i ? "Salida " + i : "Entrada") +
-          '<select id="strand"><option value="">Sin conectar</option>' +
+          '<select class="form-select form-select-sm" id="strand"><option value="">Sin conectar</option>' +
           all
             .filter((t) => !taken.has(t.key) || t.key === p[i])
             .map(
@@ -1402,7 +1414,7 @@ function optical(x) {
             .join("") +
           '</select></label><button id="plug">Aplicar</button>' +
           (i && !p[i]
-            ? '<label>Nota de la reserva<input id="reserveNote" maxlength="200" placeholder="Opcional"></label><button id="reservePort">Reservar puerto</button>'
+            ? '<label>Nota de la reserva<input class="form-control form-control-sm" id="reserveNote" maxlength="200" placeholder="Opcional"></label><button id="reservePort">Reservar puerto</button>'
             : "");
         $("strand").value = p[i] || "";
         if ($("reservePort"))
@@ -1432,7 +1444,7 @@ function tree() {
   dlg.innerHTML =
     '<button id="exitTree">Cerrar</button><small>TOPOLOGÍA</small><h2>Árbol óptico</h2>' +
     (roots.length
-      ? '<select id="rootFiber" aria-label="Hilo de origen"></select><div id="branches"></div>'
+      ? '<select class="form-select form-select-sm" id="rootFiber" aria-label="Hilo de origen"></select><div id="branches"></div>'
       : "<p>Conecta un cable a una OLT para ver el recorrido.</p>");
   dlg.onclose = () => dlg.remove();
   $("exitTree").onclick = () => dlg.close();
@@ -1567,7 +1579,7 @@ function adapterPanel(x) {
             "Conecta dos cables con hilos libres a este punto para enlazar el puerto.";
         } else {
           ui.innerHTML =
-            '<label>Primer extremo<select id="front"></select></label><label>Segundo extremo<select id="rear"></select></label><button id="patchSave">Conectar P' +
+            '<label>Primer extremo<select class="form-select form-select-sm" id="front"></select></label><label>Segundo extremo<select class="form-select form-select-sm" id="rear"></select></label><button id="patchSave">Conectar P' +
             (i + 1) +
             "</button>";
           const options = (arr) => arr.map((t) => new Option(t.label, t.key));
@@ -1642,7 +1654,7 @@ function popup(title) {
   const d = document.createElement("dialog");
   d.className = "tree calc";
   d.innerHTML =
-    '<button class="dismiss">Cerrar</button><small>PLANTA EXTERNA</small><h2>' +
+    '<button class="dismiss btn btn-sm btn-outline-secondary">Cerrar</button><small>PLANTA EXTERNA</small><h2>' +
     title +
     "</h2>";
   document.body.append(d);
@@ -1663,7 +1675,7 @@ function powerPanel(id) {
   }
   d.insertAdjacentHTML(
     "beforeend",
-    '<label>Cliente<select id="subscriber"></select></label><div id="linkChoice"></div><div id="numbers"></div>',
+    '<label>Cliente<select class="form-select form-select-sm" id="subscriber"></select></label><div id="linkChoice"></div><div id="numbers"></div>',
   );
   $("subscriber").replaceChildren(
     ...clients.map((n) => new Option(n.name, n.id)),
@@ -1703,7 +1715,7 @@ function powerPanel(id) {
           ([k, title, value, min]) =>
             "<label>" +
             title +
-            '<input name="' +
+            '<input class="form-control form-control-sm" name="' +
             k +
             '" required type="number" min="' +
             min +
@@ -1772,7 +1784,7 @@ function powerPanel(id) {
     const links = subscriberLinks(net, $("subscriber").value, length);
     $("numbers").replaceChildren();
     $("linkChoice").innerHTML = links.length
-      ? '<label>Ruta hacia la central<select id="powerPath"></select></label>'
+      ? '<label>Ruta hacia la central<select class="form-select form-select-sm" id="powerPath"></select></label>'
       : "<p>Sin ruta óptica completa hacia una OLT. Revisa fusiones, puertos y sentido de los divisores.</p>";
     if (!links.length) return;
     $("powerPath").replaceChildren(
@@ -1817,7 +1829,7 @@ function folderField(current, id = "assetFolder", root = "Sin carpeta") {
     .slice()
     .sort((a, b) => folderPath(a.id).localeCompare(folderPath(b.id), "es"));
   return (
-    '<label>Carpeta<select id="' +
+    '<label>Carpeta<select class="form-select form-select-sm" id="' +
     id +
     '"><option value="">' +
     root +
@@ -1842,7 +1854,7 @@ function cop(value) {
 }
 function cableFields(c) {
   return (
-    '<div class="specs"><label>Propietario<input id="owner" maxlength="80"></label><label>Fabricante<input id="maker" maxlength="80"></label><label>Tipo de cable<select id="product">' +
+    '<div class="specs"><label>Propietario<input class="form-control form-control-sm" id="owner" maxlength="80"></label><label>Fabricante<input class="form-control form-control-sm" id="maker" maxlength="80"></label><label>Tipo de cable<select class="form-select form-select-sm" id="product">' +
     types
       .map(
         (t) =>
@@ -1853,9 +1865,9 @@ function cableFields(c) {
           "</option>",
       )
       .join("") +
-    '</select></label><label>Color<input type="color" id="cableColor" value="' +
+    '</select></label><label>Color<input class="form-control form-control-sm" type="color" id="cableColor" value="' +
     (c.color || "#1763d5") +
-    '"></label><label>Precio por metro (COP)<input type="number" min="0" max="100000000" step="0.01" id="price" placeholder="Sin precio"></label><label>Hilos por tubo<select id="tube"></select></label><label>Código de colores<select id="palette"></select></label></div><p id="subtotal"></p>'
+    '"></label><label>Precio por metro (COP)<input class="form-control form-control-sm" type="number" min="0" max="100000000" step="0.01" id="price" placeholder="Sin precio"></label><label>Hilos por tubo<select class="form-select form-select-sm" id="tube"></select></label><label>Código de colores<select class="form-select form-select-sm" id="palette"></select></label></div><p id="subtotal"></p>'
   );
 }
 // Tube layouts depend on the fiber count; keep the current choice when it still fits.
@@ -1921,7 +1933,7 @@ function readCable() {
 function assetEditor(x) {
   $("rename").insertAdjacentHTML(
     "beforebegin",
-    '<button id="spec">' +
+    '<button class="btn btn-outline-secondary btn-sm" id="spec">' +
       (x.kind ? "Mover a carpeta" : "Ficha del cable") +
       "</button>",
   );
@@ -1950,7 +1962,7 @@ function assetEditor(x) {
         "</h3>" +
         folderField(x.folder) +
         (x.kind ? "" : cableFields(x)) +
-        '<button class="primary">Guardar cambios</button></form>',
+        '<button class="primary btn btn-success btn-sm">Guardar cambios</button></form>',
     );
     if (!x.kind) {
       pricePreview(x);
@@ -1978,13 +1990,13 @@ function folderDialog(current) {
   const d = popup(current ? "Editar carpeta" : "Nueva carpeta");
   d.insertAdjacentHTML(
     "beforeend",
-    '<form id="folderForm"><label>Nombre<input id="folderName" required maxlength="48" placeholder="Municipio, barrio o proyecto"></label>' +
+    '<form id="folderForm"><label>Nombre<input class="form-control form-control-sm" id="folderName" required maxlength="48" placeholder="Municipio, barrio o proyecto"></label>' +
       folderField(
         current ? current.parent : folderId,
         "parentFolder",
         "Nivel principal",
       ) +
-      '<p id="folderError" role="alert"></p><div class="tools"><button class="primary">Guardar carpeta</button>' +
+      '<p id="folderError" role="alert"></p><div class="tools d-flex flex-wrap gap-2"><button class="primary btn btn-success btn-sm">Guardar carpeta</button>' +
       (current
         ? '<button type="button" id="dropFolder">Eliminar carpeta</button>'
         : "") +
@@ -2036,13 +2048,13 @@ function organize() {
     "beforebegin",
     '<div class="organize">' +
       folderField(folderId, "scope", "Toda la red") +
-      '<div class="tools"><button id="addFolder">+ Carpeta</button><button id="palettes">Códigos de color</button>' +
-      (folderId ? '<button id="editFolder">Editar</button>' : "") +
-      '<button id="addRegion">+ Región</button></div>' +
+      '<div class="tools d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary btn-sm" id="addFolder">+ Carpeta</button><button id="palettes">Códigos de color</button>' +
+      (folderId ? '<button class="btn btn-outline-secondary btn-sm" id="editFolder">Editar</button>' : "") +
+      '<button class="btn btn-outline-secondary btn-sm" id="addRegion">+ Región</button></div>' +
       regions
         .map(
           (r) =>
-            '<button class="item" data-region="' +
+            '<button class="item list-group-item list-group-item-action" data-region="' +
             r.id +
             '"><i style="background:' +
             r.color +
@@ -2060,7 +2072,7 @@ function organize() {
   };
   $("addFolder").onclick = () => folderDialog();
   $("palettes").onclick = () => paletteDialog();
-  $("search").insertAdjacentHTML("beforebegin",'<button class="downloadCSV" id="inventoryCSV">Descargar inventario y costos · CSV</button>')
+  $("search").insertAdjacentHTML("beforebegin",'<button class="downloadCSV btn btn-outline-success btn-sm" id="inventoryCSV">Descargar inventario y costos · CSV</button>')
   $("inventoryCSV").onclick=()=>reportCSV(net.nodes.filter(inFolder),net.cables.filter(inFolder).map(c=>({c,m:installed(c,length(c))})),project)
   if (folderId)
     $("editFolder").onclick = () =>
@@ -2162,9 +2174,9 @@ function regionPanel() {
   $("panel").innerHTML =
     "<small>COBERTURA</small><h2>" +
     (existing ? "Editar región" : "Nueva región") +
-    '</h2><form id="regionEdit"><label>Nombre<input id="regionName" maxlength="48" required></label>' +
+    '</h2><form id="regionEdit"><label>Nombre<input class="form-control form-control-sm" id="regionName" maxlength="48" required></label>' +
     folderField(r.folder, "regionFolder") +
-    '<label>Color<input type="color" id="regionColor" value="' +
+    '<label>Color<input class="form-control form-control-sm" type="color" id="regionColor" value="' +
     r.color +
     '"></label><p>' +
     poly.length +
@@ -2174,9 +2186,9 @@ function regionPanel() {
       : poly.length < 3
         ? "Marca al menos tres puntos"
         : "Revisa cruces, puntos repetidos o el límite de 300 puntos") +
-    '</p><div class="tools"><button type="button" id="last" ' +
+    '</p><div class="tools d-flex flex-wrap gap-2"><button type="button" id="last" ' +
     (!poly.length ? "disabled" : "") +
-    '>Borrar último punto</button><button id="cancelRegion" type="button">Cancelar</button></div><button class="primary" id="saveRegion" ' +
+    '>Borrar último punto</button><button id="cancelRegion" type="button">Cancelar</button></div><button class="primary btn btn-success btn-sm" id="saveRegion" ' +
     (!valid ? "disabled" : "") +
     '>Guardar región</button></form><div id="report"></div>' +
     (existing ? '<hr><button id="removeRegion">Eliminar región</button>' : "");
@@ -2229,7 +2241,7 @@ function regionPanel() {
     cop(cables.reduce((s, t) => s + t.m * (t.c.price || 0), 0)) +
     "</b><p>" +
     unknown +
-    ' cables sin precio. Solo material dentro de la región.</p></div><button id="zoneCSV">Descargar informe CSV</button><button id="bulk">Editar en grupo</button>' +
+    ' cables sin precio. Solo material dentro de la región.</p></div><button class="btn btn-outline-secondary btn-sm" id="zoneCSV">Descargar informe CSV</button><button class="btn btn-outline-secondary btn-sm" id="bulk">Editar en grupo</button>' +
     cables
       .map(
         ({ c, m }) =>
@@ -2268,7 +2280,7 @@ function bulkPanel(region,nodes,cables){
  return
  }
  const d=popup('Editar en grupo')
- d.insertAdjacentHTML('beforeend','<p>'+esc(region.name)+' · '+nodes.length+' nodos · '+cables.length+' cables</p><form id="groupEdit"><label>Elementos<select id="groupType"><option value="cables">Cables</option><option value="nodes">Nodos</option>'+kinds.filter(k=>nodes.some(n=>n.kind===k)).map(k=>'<option value="'+k+'">'+terms[k][0]+'</option>').join('')+'</select></label>'+folderField(null,'groupFolder')+'<div id="groupOptions"><label>Propietario<input id="groupOwner" maxlength="80" placeholder="Conservar"></label><label>Precio por metro (COP)<input id="groupPrice" type="number" min="0" max="100000000" step="0.01" placeholder="Conservar"></label><label>Color del cable<input id="groupColor" placeholder="Conservar o escribir #165acb" pattern="#[a-fA-F0-9]{6}"></label><p>Se modificará la ficha completa de cada cable que atraviese la región, incluso fuera de ella.</p></div><p id="groupList"></p><button class="primary" id="applyGroup">Aplicar cambios</button></form>')
+ d.insertAdjacentHTML('beforeend','<p>'+esc(region.name)+' · '+nodes.length+' nodos · '+cables.length+' cables</p><form id="groupEdit"><label>Elementos<select class="form-select form-select-sm" id="groupType"><option value="cables">Cables</option><option value="nodes">Nodos</option>'+kinds.filter(k=>nodes.some(n=>n.kind===k)).map(k=>'<option value="'+k+'">'+terms[k][0]+'</option>').join('')+'</select></label>'+folderField(null,'groupFolder')+'<div id="groupOptions"><label>Propietario<input class="form-control form-control-sm" id="groupOwner" maxlength="80" placeholder="Conservar"></label><label>Precio por metro (COP)<input class="form-control form-control-sm" id="groupPrice" type="number" min="0" max="100000000" step="0.01" placeholder="Conservar"></label><label>Color del cable<input class="form-control form-control-sm" id="groupColor" placeholder="Conservar o escribir #165acb" pattern="#[a-fA-F0-9]{6}"></label><p>Se modificará la ficha completa de cada cable que atraviese la región, incluso fuera de ella.</p></div><p id="groupList"></p><button class="primary btn btn-success btn-sm" id="applyGroup">Aplicar cambios</button></form>')
  $('groupFolder').prepend(new Option('Conservar carpeta','keep',true,true))
  const targets=()=>$('groupType').value==='cables'?cables.map(t=>t.c):nodes.filter(n=>$('groupType').value==='nodes'||n.kind===$('groupType').value)
  $('groupType').onchange=()=>{
@@ -2305,7 +2317,7 @@ function measurePanel(){
  const meters=v=>v.toLocaleString('es-CO',{maximumFractionDigits:1})+' m'
  if(via.length>1)L.polyline(via,{color:'#962da9',weight:5,dashArray:'8 6',interactive:false}).addTo(layer)
  via.forEach((p,i)=>L.circleMarker(p,{radius:6,color:'#751187',fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(layer).bindTooltip(String(i+1),{permanent:true,direction:'top'}))
- $('panel').innerHTML='<small>MEDICIÓN</small><h2>Regla</h2><div class="planning"><b>'+meters(segments.reduce((a,b)=>a+b,0))+'</b><p>'+via.length+' puntos · Distancia horizontal aproximada</p></div><div class="tools"><button id="less" '+(via.length?'':'disabled')+'>Quitar último</button><button id="clearMeasure">Reiniciar</button><button id="stopMeasure" class="primary">Terminar</button></div>'+segments.map((m,i)=>'<p>Tramo '+(i+1)+' · '+meters(m)+'</p>').join('')
+ $('panel').innerHTML='<small>MEDICIÓN</small><h2>Regla</h2><div class="planning"><b>'+meters(segments.reduce((a,b)=>a+b,0))+'</b><p>'+via.length+' puntos · Distancia horizontal aproximada</p></div><div class="tools d-flex flex-wrap gap-2"><button class="btn btn-outline-secondary btn-sm" id="less" '+(via.length?'':'disabled')+'>Quitar último</button><button class="btn btn-outline-secondary btn-sm" id="clearMeasure">Reiniciar</button><button id="stopMeasure" class="primary btn btn-success btn-sm">Terminar</button></div>'+segments.map((m,i)=>'<p>Tramo '+(i+1)+' · '+meters(m)+'</p>').join('')
  $('less').onclick=()=>{via.pop();render()}
  $('clearMeasure').onclick=()=>reset(null,'measure')
  $('stopMeasure').onclick=()=>reset()
@@ -2314,7 +2326,7 @@ $('earth').onclick=()=>{
  if(!net||busy)return
  const d=popup('Google Earth')
  d.classList.add('exchange')
- d.insertAdjacentHTML('beforeend','<div class="tools"><button id="exportKML">Exportar KML</button><button id="exportKMZ">Exportar KMZ</button></div><p>Se exporta el mapa completo con las fichas de cable. Las fusiones, puertos y carpetas no se transfieren.</p><label>Importar KML o KMZ · hasta 8 MB<input type="file" accept=".kml,.kmz" id="upload"></label><div id="preview" aria-live="polite"></div>')
+ d.insertAdjacentHTML('beforeend','<div class="tools d-flex flex-wrap gap-2"><button id="exportKML">Exportar KML</button><button id="exportKMZ">Exportar KMZ</button></div><p>Se exporta el mapa completo con las fichas de cable. Las fusiones, puertos y carpetas no se transfieren.</p><label>Importar KML o KMZ · hasta 8 MB<input class="form-control form-control-sm" type="file" accept=".kml,.kmz" id="upload"></label><div id="preview" aria-live="polite"></div>')
  for(const format of ['KML','KMZ'])$('export'+format).onclick=()=>{
  const ext=format.toLowerCase()
  const data={...net,nodes:net.nodes.map(n=>({...n,name:visibleName(n)}))}
@@ -2333,7 +2345,7 @@ $('earth').onclick=()=>{
  const {net:batch,skipped,generated,warning}=await importFile(file)
  if(!d.open)return
  const {nodes,cables,regions}=batch
- preview.innerHTML='<h3>Vista previa · '+nodes.length+' nodos · '+cables.length+' cables · '+regions.length+' regiones</h3><div id="mini"></div><p>'+generated+' postes provisionales en extremos sin punto único · '+skipped+' geometrías omitidas. No se crean fusiones. Si repites la importación se duplicarán elementos. '+esc(warning)+'</p><form id="importSettings"><label>Nueva carpeta<input required id="importName" maxlength="48"></label>'+folderField(folderId,'importParent','Nivel principal')+'<details id="review"><summary>Revisar tipos de nodo y cantidad de hilos</summary><div id="assignTypes"></div></details><p role="alert" id="importError"></p><button class="primary" id="confirmImport">Confirmar importación</button></form>'
+ preview.innerHTML='<h3>Vista previa · '+nodes.length+' nodos · '+cables.length+' cables · '+regions.length+' regiones</h3><div id="mini"></div><p>'+generated+' postes provisionales en extremos sin punto único · '+skipped+' geometrías omitidas. No se crean fusiones. Si repites la importación se duplicarán elementos. '+esc(warning)+'</p><form id="importSettings"><label>Nueva carpeta<input class="form-control form-control-sm" required id="importName" maxlength="48"></label>'+folderField(folderId,'importParent','Nivel principal')+'<details id="review"><summary>Revisar tipos de nodo y cantidad de hilos</summary><div id="assignTypes"></div></details><p role="alert" id="importError"></p><button class="primary btn btn-success btn-sm" id="confirmImport">Confirmar importación</button></form>'
  $('importName').value=file.name.replace(/\.km[z l]$/i,'').slice(0,48)
  mini=L.map('mini',{attributionControl:false,maxZoom:19,zoomAnimation:false})
  const shapes=L.featureGroup().addTo(mini)
@@ -2443,17 +2455,17 @@ function fiberDialog(x, i) {
       name(x.b) +
       '</p><p id="fiberNow">' +
       fiberText(now, prefix) +
-      '</p><button id="traceFiber">Ver recorrido en el mapa</button><form id="fiberState"><label>Estado<select id="fiberMark"><option value="">' +
+      '</p><button id="traceFiber">Ver recorrido en el mapa</button><form id="fiberState"><label>Estado<select class="form-select form-select-sm" id="fiberMark"><option value="">' +
       (connected ? "En uso" : "Libre") +
       "</option>" +
       Object.entries(fiberStates)
         .map(([k, v]) => '<option value="' + k + '">' + v + "</option>")
         .join("") +
-      '</select></label><label>Nota<input id="fiberNote" maxlength="200" placeholder="Cliente, orden de trabajo o daño"></label>' +
+      '</select></label><label>Nota<input class="form-control form-control-sm" id="fiberNote" maxlength="200" placeholder="Cliente, orden de trabajo o daño"></label>' +
       (connected
         ? "<p>Separa las conexiones del hilo antes de reservarlo o marcarlo como dañado.</p>"
         : "") +
-      '<button class="primary" id="saveFiber">Guardar estado</button></form><h3>Historial</h3><div id="fiberLog" aria-live="polite">Cargando…</div>',
+      '<button class="primary btn btn-success btn-sm" id="saveFiber">Guardar estado</button></form><h3>Historial</h3><div id="fiberLog" aria-live="polite">Cargando…</div>',
   );
   $("fiberMark").value = now.mark?.state || "";
   $("fiberNote").value = now.mark?.note || "";
@@ -2548,17 +2560,17 @@ function paletteDialog() {
   const open = (p) => {
     const editing = list.includes(p);
     $("paletteForm").innerHTML =
-      '<form id="paletteEdit"><label>Nombre<input id="paletteName" required maxlength="48" pattern=".*\\S.*" placeholder="Fabricante o norma"></label><div class="swatches">' +
+      '<form id="paletteEdit"><label>Nombre<input class="form-control form-control-sm" id="paletteName" required maxlength="48" pattern=".*\\S.*" placeholder="Fabricante o norma"></label><div class="swatches">' +
       p.colors
         .map(
           ([, c], k) =>
             "<label><span>" +
             (k + 1) +
-            '</span><input data-name="' +
+            '</span><input class="form-control form-control-sm" data-name="' +
             k +
             '" required maxlength="20" pattern=".*\\S.*" aria-label="Nombre del color ' +
             (k + 1) +
-            '"><input type="color" data-color="' +
+            '"><input class="form-control form-control-sm" type="color" data-color="' +
             k +
             '" value="' +
             c +
@@ -2567,7 +2579,7 @@ function paletteDialog() {
             '"></label>',
         )
         .join("") +
-      '</div><p id="paletteError" role="alert"></p><div class="tools"><button class="primary">Guardar código</button>' +
+      '</div><p id="paletteError" role="alert"></p><div class="tools d-flex flex-wrap gap-2"><button class="primary btn btn-success btn-sm">Guardar código</button>' +
       (editing ? '<button type="button" id="dropPalette">Eliminar</button>' : "") +
       "</div></form>";
     $("paletteName").value = editing ? p.name : "";
@@ -2631,7 +2643,7 @@ function found(pos, label = pos.map((v) => v.toFixed(6)).join(", ")) {
   map.setView(pos, 17, { animate: false });
   const box = document.createElement("div");
   box.className = "foundPlace";
-  box.innerHTML = "<p>" + esc(label) + '</p><button class="primary">Factibilidad aquí</button>';
+  box.innerHTML = "<p>" + esc(label) + '</p><button class="primary btn btn-success btn-sm">Factibilidad aquí</button>';
   const pop = L.popup().setLatLng(pos).setContent(box).openOn(map);
   box.querySelector("button").onclick = () => {
     map.closePopup(pop);
@@ -2648,7 +2660,7 @@ function feasibilityDialog(pos, label) {
     "beforeend",
     "<p>" +
       esc(label) +
-      '</p><label>Radio de búsqueda<select id="radius">' +
+      '</p><label>Radio de búsqueda<select class="form-select form-select-sm" id="radius">' +
       [100, 200, 300, 500, 1000]
         .map((r) => '<option value="' + r + '"' + (r === 300 ? " selected" : "") + ">" + r + " m</option>")
         .join("") +
@@ -2701,7 +2713,7 @@ function feasibilityDialog(pos, label) {
             b.node.id +
             '">Ver</button>' +
             (editable && b.free
-              ? '<button class="primary" data-take="' + b.node.id + '">Asignar cliente</button>'
+              ? '<button class="primary btn btn-success btn-sm" data-take="' + b.node.id + '">Asignar cliente</button>'
               : "") +
             "</div>",
         )
@@ -2737,8 +2749,8 @@ function clientInputs(c = {}) {
         "<label>" +
         label +
         (k === "note"
-          ? '<textarea id="client_' + k + '" maxlength="' + max + '" rows="2">' + esc(c[k] ?? "") + "</textarea>"
-          : '<input id="client_' +
+          ? '<textarea class="form-control" id="client_' + k + '" maxlength="' + max + '" rows="2">' + esc(c[k] ?? "") + "</textarea>"
+          : '<input class="form-control form-control-sm" id="client_' +
             k +
             '" maxlength="' +
             max +
@@ -2777,13 +2789,13 @@ function clientDialog({ box, pos = null, client = {} }) {
       (ports.length === 1 ? " puerto libre" : " puertos libres") +
       "</p>" +
       clientInputs(client) +
-      '<label>Puerto de la caja<select id="clientPort">' +
+      '<label>Puerto de la caja<select class="form-select form-select-sm" id="clientPort">' +
       ports.map((i) => '<option value="' + i + '">P' + i + "</option>").join("") +
       "</select></label><p>" +
       (pos
         ? "Se creará la ONU en el punto buscado y una acometida de 1 hilo desde la caja."
         : "Después pulsa el mapa donde está el cliente. Se creará la ONU y una acometida de 1 hilo desde la caja.") +
-      '</p><button class="primary">' +
+      '</p><button class="primary btn btn-success btn-sm">' +
       (pos ? "Crear cliente" : "Elegir ubicación en el mapa") +
       "</button></form>",
   );
@@ -2835,7 +2847,7 @@ function clientCard(x) {
       .map((s) => name(s.to) + " · P" + s.idx);
   $("power").insertAdjacentHTML(
     "afterend",
-    '<div class="clientCard"><small>CLIENTE</small>' +
+    '<div class="clientCard card card-body"><small>CLIENTE</small>' +
       (c
         ? clientFields
             .filter(([k]) => c[k])
@@ -2859,7 +2871,7 @@ function clientCard(x) {
         name(x.id) +
         "</p>" +
         clientInputs(c ?? { name: x.name }) +
-        '<button class="primary">Guardar</button>' +
+        '<button class="primary btn btn-success btn-sm">Guardar</button>' +
         (c ? '<button type="button" id="dropClient">Quitar datos del cliente</button>' : "") +
         "</form>",
     );

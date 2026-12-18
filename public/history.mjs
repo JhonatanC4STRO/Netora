@@ -33,7 +33,7 @@ export function historyDialog({ project, popup, current, editable, restore }) {
     for (const r of rows)
       list.insertAdjacentHTML(
         "beforeend",
-        '<button class="item" role="listitem" data-version="' +
+        '<button class="item list-group-item list-group-item-action" role="listitem" data-version="' +
           r.version +
           '"><b>v' +
           r.version +
@@ -79,7 +79,7 @@ export function historyDialog({ project, popup, current, editable, restore }) {
         (diff.length > 60 ? "<li>y " + (diff.length - 60) + " cambios más</li>" : "") +
         "</ul>" +
         (editable && r.version !== current()
-          ? '<button class="primary" id="restoreVersion">Restaurar esta versión</button>'
+          ? '<button class="primary btn btn-success btn-sm" id="restoreVersion">Restaurar esta versión</button>'
           : "");
       const btn = box.querySelector("#restoreVersion");
       if (btn)

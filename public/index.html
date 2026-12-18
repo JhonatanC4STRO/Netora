@@ -4,38 +4,39 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>Netora · Red óptica</title>
+  <link rel="stylesheet" href="/bootstrap.min.css" />
   <link rel="stylesheet" href="/leaflet.css" /><link
     rel="stylesheet"
     href="/style.css"
   />
   <link rel="stylesheet" href="/gl.css" />
   <link rel="icon" href="data:," />
-  <header>
+  <header class="d-flex align-items-center shadow-sm" data-bs-theme="dark">
     <strong><i data-lucide="network"></i>Netora</strong
-    ><select id="project" aria-label="Proyecto">
+    ><select class="form-select form-select-sm" id="project" aria-label="Proyecto">
       <option value="demo">Bogotá · Ejemplo</option>
       <option value="pon">Bogotá · Red PON</option>
       <option value="local">Mi red</option>
     </select>
-    <nav>
-      <button id="browse"><i data-lucide="mouse-pointer-2"></i>Explorar</button
-      ><button id="place"><i data-lucide="map-pin-plus"></i>Nodo</button
-      ><button id="wire"><i data-lucide="waypoints"></i>Cable</button
-      ><button id="region" aria-label="Región" title="Dibujar región">
+    <nav class="btn-toolbar flex-nowrap" aria-label="Herramientas del mapa">
+      <button class="btn btn-success btn-sm" id="browse"><i data-lucide="mouse-pointer-2"></i>Explorar</button
+      ><button class="btn btn-success btn-sm" id="place"><i data-lucide="map-pin-plus"></i>Nodo</button
+      ><button class="btn btn-success btn-sm" id="wire"><i data-lucide="waypoints"></i>Cable</button
+      ><button class="btn btn-success btn-sm" id="region" aria-label="Región" title="Dibujar región">
         <i data-lucide="pentagon"></i>Región
       </button>
-      <button id="fit" title="Centrar red" aria-label="Centrar red">
+      <button class="btn btn-success btn-sm" id="fit" title="Centrar red" aria-label="Centrar red">
         <i data-lucide="scan"></i>
       </button>
-      <button id="quickTree" title="Árbol óptico" aria-label="Árbol óptico">
+      <button class="btn btn-success btn-sm" id="quickTree" title="Árbol óptico" aria-label="Árbol óptico">
         <i data-lucide="network"></i>
       </button>
-      <button id="quickLayers" title="Capas" aria-label="Capas">
+      <button class="btn btn-success btn-sm" id="quickLayers" title="Capas" aria-label="Capas">
         <i data-lucide="layers"></i>
       </button>
-      <button id="ruler" title="Medir distancia" aria-label="Medir distancia"><i data-lucide="ruler"></i></button>
-      <button id="history" title="Historial de versiones" aria-label="Historial de versiones"><i data-lucide="history"></i></button>
-      <button id="earth" aria-label="KML y KMZ" title="Importar o exportar KML y KMZ">KML</button>
+      <button class="btn btn-success btn-sm" id="ruler" title="Medir distancia" aria-label="Medir distancia"><i data-lucide="ruler"></i></button>
+      <button class="btn btn-success btn-sm" id="history" title="Historial de versiones" aria-label="Historial de versiones"><i data-lucide="history"></i></button>
+      <button class="btn btn-success btn-sm" id="earth" aria-label="KML y KMZ" title="Importar o exportar KML y KMZ">KML</button>
     </nav>
     <span id="status">Cargando…</span>
     <button id="account" aria-label="Cuenta"><i data-lucide="circle-user-round"></i><span id="accountName"></span></button>
@@ -50,45 +51,48 @@
       </div>
       <div id="map"></div>
       <div id="hint"></div>
-      <div class="bases" role="group" aria-label="Vista del mapa">
-        <button id="streets" aria-pressed="true">Mapa</button>
-        <button id="sat" aria-pressed="false">Satélite</button>
-        <button id="esri" aria-pressed="false" hidden title="Satélite con nombres de calles (Esri)">Híbrido</button>
-        <button id="osm" aria-pressed="false">OSM</button>
+      <div class="bases btn-group btn-group-sm" role="group" aria-label="Vista del mapa">
+        <button class="btn btn-light" id="streets" aria-pressed="true">Mapa</button>
+        <button class="btn btn-light" id="sat" aria-pressed="false">Satélite</button>
+        <button class="btn btn-light" id="esri" aria-pressed="false" hidden title="Satélite con nombres de calles (Esri)">Híbrido</button>
+        <button class="btn btn-light" id="osm" aria-pressed="false">OSM</button>
       </div>
-      <form id="locate">
-        <input
+      <form id="locate" class="input-group input-group-sm">
+        <input class="form-control form-control-sm"
           id="location"
           aria-label="Dirección, coordenadas o enlace"
           placeholder="Dirección, coordenadas o enlace de Google Maps"
           required
-        /><button aria-label="Ubicar"><i data-lucide="search"></i></button>
+        /><button class="btn btn-light" aria-label="Ubicar"><i data-lucide="search"></i></button>
       </form>
       <button id="expand" aria-label="Ampliar mapa" title="Ampliar mapa">
         <i data-lucide="maximize"></i>
       </button>
       <div id="tileError" role="status"></div>
     </section>
-    <aside id="panel"></aside>
+    <aside id="panel" class="bg-body border-end"></aside>
+    <button id="panelToggle" aria-controls="panel" aria-expanded="true" aria-label="Ocultar panel" title="Ocultar panel">
+      <i data-lucide="chevron-left"></i>
+    </button>
   </main>
   <dialog>
     <form id="edit">
       <h2 id="title"></h2>
       <label
-        >Nombre<input
+        >Nombre<input class="form-control form-control-sm"
           id="name"
           required
           maxlength="48"
           pattern=".*\S.*" /></label
       ><label
         ><span id="what"></span
-        ><select id="kind"></select
+        ><select class="form-select form-select-sm" id="kind"></select
       ></label>
       <p id="kindHelp" aria-live="polite"></p>
       <div id="newFields"></div>
-      <div class="line">
-        <button id="cancel" type="button">Cancelar</button
-        ><button class="primary">Guardar</button>
+      <div class="line d-flex justify-content-end gap-2">
+        <button class="btn btn-light btn-sm" id="cancel" type="button">Cancelar</button
+        ><button class="primary btn btn-success btn-sm">Guardar</button>
       </div>
     </form>
   </dialog>
