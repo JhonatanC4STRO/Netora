@@ -43,6 +43,11 @@ try {
   await home.goto(base + "/inicio");
   assert.equal(new URL(home.url()).pathname, "/");
   assert.equal(await home.locator("a.logo").first().getAttribute("href"), "/");
+  // Old bookmarks such as /#pon still reach the map.
+  const oldBookmark = await browser.newPage();
+  await oldBookmark.goto(base + "/#pon");
+  await oldBookmark.waitForURL("**/app#pon");
+  await oldBookmark.getByRole("heading", { name: "Inventario de red" }).waitFor();
   assert.deepEqual(errors, []);
   console.log("Mapa en /app, cambio de proyecto, marcador anterior, esqueleto de carga y home en / verificados.");
 } finally {
