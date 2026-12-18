@@ -52,7 +52,7 @@ Después:
 
 - **Usuarios:** el administrador los crea desde el botón de cuenta, arriba a la derecha, con el rol Editor (dibuja y modifica), Lector (solo consulta) o Administrador. Cada persona recibe una contraseña temporal. Las sesiones duran 7 días. Tras 10 intentos fallidos en 15 minutos se bloquea el acceso desde esa dirección y ese correo. Cada versión guarda quién la hizo.
 - **Clave de Esri:** en el panel de ArcGIS restringe la clave a https://tu-dominio (referrer).
-- **Actualizar:** reemplaza los archivos por los del ZIP nuevo, conserva .env, backups y los volúmenes, y vuelve a ejecutar bash instalar-servidor.sh. Nunca uses docker compose down -v, porque borra los datos.
+- **Actualizar:** reemplaza los archivos por los del ZIP nuevo, conserva .env, backups y los volúmenes, y vuelve a ejecutar bash instalar-servidor.sh. Nunca uses docker compose down -v, porque borra los datos. Esta versión borra una sola vez las redes de ejemplo del servidor publicado. Los usuarios que no son administradores quedan sin ciudades hasta que se las asignes.
 - **Respaldos:** quedan en la carpeta backups y se conservan BACKUP_DAYS días (14 por defecto). Cópialos fuera del servidor con regularidad.
 
 Para restaurar una copia y comprobarla en una base de prueba con nombre nuevo:
@@ -65,7 +65,20 @@ docker compose exec -T db psql -U postgres -d netora_prueba -c 'SELECT project,m
 
 Para revisar el estado usa docker compose ps y docker compose logs app caddy backup.
 
+## Ciudades y accesos
+
+Cada ciudad es una red independiente (un proyecto) con su propio mapa, inventario e historial. Solo el administrador crea y administra ciudades. Hay un rol único por usuario y el acceso se concede por ciudad.
+
+1. **Crear.** En el selector de ciudad pulsa Gestionar ciudades… (solo lo ve el administrador), escribe el nombre y pulsa Crear. Se genera un enlace propio para la ciudad.
+2. **Renombrar.** En el mismo diálogo cambia el nombre. El enlace no cambia, así que los marcadores y enlaces compartidos siguen funcionando.
+3. **Archivar y restaurar.** Archivar oculta la ciudad del selector sin borrar su inventario ni su historial. Desde Archivadas puedes restaurarla.
+4. **Asignar acceso.** En Usuarios marca las ciudades de cada persona. Quien no tiene una ciudad marcada no la ve en el selector y su enlace responde como si no existiera. El administrador ve todas.
+5. **Usuarios nuevos.** Se crean sin ciudades. Hasta que el administrador les asigne alguna, entran pero no ven ninguna red.
+6. **Servidor sin ciudades.** Un servidor recién instalado no trae ejemplos. Entra como administrador y crea la primera ciudad.
+
 ## Probar
+
+En modo local el selector de ciudad ofrece tres redes de ejemplo (Bogotá · Ejemplo, Bogotá · Red PON y Mi red). En un servidor publicado no hay ejemplos: el administrador crea las ciudades (ver Ciudades y accesos).
 
 1. En Bogotá · Ejemplo selecciona Cliente 01 y pulsa Trazar hilo. La ruta llega a Central Norte pasando por el hilo 3 de Distribución 01.
 2. En Mufa 01 separa la unión de Troncal 01 H1 con Distribución 01 H3. Vuelve a trazar. La ruta termina en la mufa. Deshaz el cambio con la flecha superior.
@@ -126,6 +139,29 @@ docker compose -p netora-test down -v
 ```
 
 Todas las pruebas *-smoke.mjs aceptan NETORA_URL. auth-smoke.mjs necesita además COMPOSE_PROJECT_NAME=netora-test y la copia iniciada con NETORA_AUTH=1.
+
+## Pruebas de ciudades
+
+Nunca corras estas pruebas contra tu instalación real: usa pilas aparte con -p y otro PORT.
+
+1. node migrate-check.mjs crea y destruye por sí misma su pila netora-mig (puerto 8099). No necesita preparación. Comprueba que sin dominio se siembran los tres ejemplos y que con dominio se borran una sola vez y no se vuelven a sembrar.
+2. Pila con inicio de sesión, para projects-api-smoke.mjs y cities-smoke.mjs (además de auth-smoke.mjs). Crean usuarios @netora.test y los borran al terminar:
+
+```bash
+PORT=8097 NETORA_AUTH=1 docker compose -p netora-test up -d --build --wait db migrate app
+NETORA_URL=http://127.0.0.1:8097 COMPOSE_PROJECT_NAME=netora-test node projects-api-smoke.mjs
+NETORA_URL=http://127.0.0.1:8097 COMPOSE_PROJECT_NAME=netora-test node cities-smoke.mjs
+```
+
+3. Pila local sin dominio, para map-entry-smoke.mjs y smoke.mjs. smoke.mjs necesita los datos de ejemplo originales, así que si otras pruebas los modificaron recrea la pila con docker compose -p netora-local-test down -v:
+
+```bash
+PORT=8098 docker compose -p netora-local-test up -d --build --wait db migrate app
+NETORA_URL=http://127.0.0.1:8098 node map-entry-smoke.mjs
+NETORA_URL=http://127.0.0.1:8098 node smoke.mjs
+```
+
+Al terminar baja cada pila de prueba con docker compose -p NOMBRE down -v. Nunca uses down -v sin -p.
 
 ## Datos y mantenimiento
 
