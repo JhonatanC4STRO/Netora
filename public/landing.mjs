@@ -1,4 +1,6 @@
 // Netora landing page: icons, mobile menu, navbar border and progressive reveal. No dependencies beyond Lucide.
+// Bookmarks from when the app lived at "/" (e.g. /#pon) still open the map.
+if (/^#(demo|pon|local)(\/|$)/.test(location.hash)) location.replace("/app" + location.hash);
 const root = document.documentElement;
 root.classList.add("js");
 

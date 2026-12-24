@@ -54,18 +54,21 @@ const files = {
   "/gl.css": "node_modules/maplibre-gl/dist/maplibre-gl.css",
   "/bridge.js":
     "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js",
-  "/": "public/index.html",
+  "/app": "public/index.html",
   "/style.css": "public/style.css",
   "/app.mjs": "public/app.mjs",
   "/model.mjs": "public/model.mjs",
   "/icons.js": "node_modules/lucide/dist/umd/lucide.min.js",
   "/leaflet.js": "node_modules/leaflet/dist/leaflet.js",
   "/leaflet.css": "node_modules/leaflet/dist/leaflet.css",
-  // Public landing page: the app itself stays at "/".
-  "/inicio": "public/landing.html",
+  // Public landing page at the root; the app lives at "/app".
+  "/": "public/landing.html",
   "/tokens.css": "public/tokens.css",
   "/landing.css": "public/landing.css",
   "/landing.mjs": "public/landing.mjs",
+  "/login": "public/login.html",
+  "/login.css": "public/login.css",
+  "/login.mjs": "public/login.mjs",
   "/fonts/inter.woff2": "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   "/img/landing/netora-hero.webp": "public/img/landing/netora-hero.webp",
   "/img/landing/netora-infrastructure.webp": "public/img/landing/netora-infrastructure.webp",
@@ -215,6 +218,24 @@ http
           "window.NETORA_ARCGIS=" + JSON.stringify(process.env.ARCGIS_KEY || null) + ";",
           "text/javascript",
         );
+      // Old addresses: the landing used to live at /inicio.
+      if (route === "/inicio" && /^(GET|HEAD)$/.test(req.method)) {
+        res.writeHead(301, { ...headers, Location: "/" });
+        return res.end();
+      }
+      // The app needs a session: without one, send the visitor to the login page (the
+      // browser keeps #project across the redirect). Signed-in visitors skip the login.
+      if ((route === "/app" || route === "/login") && /^(GET|HEAD)$/.test(req.method)) {
+        const signedIn = !!(await currentUser(req));
+        if (route === "/app" && !signedIn) {
+          res.writeHead(302, { ...headers, Location: "/login" });
+          return res.end();
+        }
+        if (route === "/login" && signedIn) {
+          res.writeHead(302, { ...headers, Location: "/app" });
+          return res.end();
+        }
+      }
       if (Object.hasOwn(files, route) && req.method === "GET" && !url.search) {
         const ext = route.slice(route.lastIndexOf("."));
         if (Object.hasOwn(binary, ext)) {

@@ -21,6 +21,8 @@ import { cartography } from "./cartography.mjs";
 import { api, session, accountMenu } from "./account.mjs";
 import { openCities as manageCities } from "./cities.mjs";
 import { pickProject } from "./projects.mjs";
+// Toolbar icons right away, so the header looks finished while the network loads.
+lucide.createIcons();
 const map = L.map("map", {
   zoomControl: false,
   minZoom: 2,
@@ -949,6 +951,17 @@ try {
   console.error(e);
   $("status").textContent = "Error de carga";
   $("panel").textContent = "No se pudo cargar la red. Recarga la página.";
+}
+// The network is drawn (or failed): fade the loading skeleton out.
+{
+  // Freeze its current opacity (it may still be waiting to appear) and fade from there.
+  const sk = $("skeleton");
+  sk.style.opacity = getComputedStyle(sk).opacity;
+  sk.style.animation = "none";
+  sk.style.pointerEvents = "none";
+  sk.offsetWidth;
+  sk.style.opacity = "0";
+  setTimeout(() => sk.remove(), 300);
 }
 // Colors and tube of a fiber end key such as "t:5:a".
 const fiberOf = (key) => {

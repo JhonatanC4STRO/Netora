@@ -88,7 +88,7 @@ En modo local el selector de ciudad ofrece tres redes de ejemplo (Bogotá · Eje
 
 ## Página de presentación
 
-La landing pública está en `/inicio`; la app sigue en `/`. Son archivos estáticos sin build: `public/landing.html`, `public/landing.css` (los tokens de color, tipografía y espaciado están al inicio) y `public/landing.mjs` (iconos, menú móvil y aparición progresiva). Las ilustraciones están en `public/img/landing/` en WebP. Inter se sirve desde `@fontsource-variable/inter`, porque la política de seguridad no permite fuentes externas. `landing-smoke.mjs` revisa la página en escritorio, tablet y celular: menú con teclado, que no haya desbordamiento horizontal, enlaces válidos y movimiento reducido. Con `LANDING_PREVIEW=<carpeta/prefijo>` también guarda capturas.
+La landing pública está en `/` (la antigua `/inicio` redirige ahí); el inicio de sesión tiene su propia página en `/login` (`public/login.html`, `login.css`, `login.mjs`) y `/app` sin sesión redirige ahí; la app está en `/app`, que muestra un esqueleto de carga si la red tarda más de 0,3 s en dibujarse. Son archivos estáticos sin build: `public/landing.html`, `public/landing.css` (los tokens de color, tipografía y espaciado están al inicio) y `public/landing.mjs` (iconos, menú móvil y aparición progresiva). Las ilustraciones están en `public/img/landing/` en WebP. Inter se sirve desde `@fontsource-variable/inter`, porque la política de seguridad no permite fuentes externas. `landing-smoke.mjs` revisa la página en escritorio, tablet y celular: menú con teclado, que no haya desbordamiento horizontal, enlaces válidos y movimiento reducido. Con `LANDING_PREVIEW=<carpeta/prefijo>` también guarda capturas.
 
 ## Bandeja visual y edición
 

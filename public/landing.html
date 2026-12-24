@@ -6,13 +6,13 @@
   <title>Netora · Diseño, inventario y gestión de redes FTTH</title>
   <meta name="description" content="Netora es una plataforma para el inventario, diseño y operación de redes de fibra óptica FTTH: mapa interactivo, trazabilidad de fibra, presupuesto óptico, simulación de cortes y gestión de clientes." />
   <meta name="theme-color" content="#15803D" />
-  <link rel="canonical" href="https://netora.shona.lat/inicio" />
+  <link rel="canonical" href="https://netora.shona.lat/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_CO" />
   <meta property="og:site_name" content="Netora" />
   <meta property="og:title" content="Netora · Planifica, gestiona y visualiza tu red de fibra óptica" />
   <meta property="og:description" content="Inventario, diseño y operación de redes FTTH en una sola plataforma, para el trabajo en campo y en oficina." />
-  <meta property="og:url" content="https://netora.shona.lat/inicio" />
+  <meta property="og:url" content="https://netora.shona.lat/" />
   <meta property="og:image" content="https://netora.shona.lat/img/landing/netora-og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -31,7 +31,7 @@
   <!-- ============ Navbar ============ -->
   <header class="nav" data-nav>
     <div class="container nav__bar">
-      <a class="logo" href="/inicio" aria-label="Netora, inicio">
+      <a class="logo" href="/" aria-label="Netora, inicio">
         <span class="logo__mark" aria-hidden="true"><i data-lucide="network"></i></span>
         <span class="logo__word">Netora</span>
       </a>
@@ -43,8 +43,8 @@
           <li><a href="#como-funciona">Documentación</a></li>
         </ul>
         <div class="nav__actions">
-          <a class="link-quiet" href="/">Iniciar sesión</a>
-          <a class="btn btn-success btn--primary btn-sm btn--sm" href="/">Acceder a Netora <i data-lucide="arrow-right"></i></a>
+          <a class="link-quiet" href="/login">Iniciar sesión</a>
+          <a class="btn btn-success btn--primary btn-sm btn--sm" href="/app">Acceder a Netora <i data-lucide="arrow-right"></i></a>
         </div>
       </nav>
       <button class="nav__toggle" type="button" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú" data-toggle>
@@ -69,8 +69,8 @@
           <h1 id="hero-title" class="display">Planifica, gestiona y visualiza tu red de <span class="accent">fibra óptica</span></h1>
           <p class="lead">Netora es una plataforma moderna para el inventario, diseño y operación de redes FTTH, con herramientas que simplifican tu trabajo en campo y en oficina.</p>
           <div class="hero__cta">
-            <a class="btn btn-success btn--primary btn-lg btn--lg" href="/">Explorar Netora <i data-lucide="arrow-right"></i></a>
-            <a class="btn btn-outline-secondary btn--ghost btn-lg btn--lg" href="/#demo"><i data-lucide="circle-play"></i> Ver demostración</a>
+            <a class="btn btn-success btn--primary btn-lg btn--lg" href="/app">Explorar Netora <i data-lucide="arrow-right"></i></a>
+            <a class="btn btn-outline-secondary btn--ghost btn-lg btn--lg" href="/app#demo"><i data-lucide="circle-play"></i> Ver demostración</a>
           </div>
           <ul class="hero__chips" aria-label="Lo esencial de Netora">
             <li><i data-lucide="map-pinned"></i>Mapa interactivo</li>
@@ -207,7 +207,7 @@
           <p class="kicker">Beneficios</p>
           <h2 id="benefits-title" class="h2">Menos hojas de cálculo, más red bajo control</h2>
           <p class="body">Cuando el diseño, el inventario y la operación comparten la misma información, el equipo decide más rápido y con menos sorpresas en campo.</p>
-          <a class="btn btn-outline-secondary btn--ghost" href="/#demo">Ver la red de ejemplo <i data-lucide="arrow-right"></i></a>
+          <a class="btn btn-outline-secondary btn--ghost" href="/app#demo">Ver la red de ejemplo <i data-lucide="arrow-right"></i></a>
         </header>
         <ul class="benefits__list">
           <li class="benefit" data-reveal>
@@ -252,7 +252,7 @@
             <h2 id="cta-title" class="h2 h2--invert">Empieza a gestionar tu red hoy</h2>
             <p>Explora las herramientas de Netora y toma el control de tu infraestructura de fibra óptica.</p>
             <div class="cta__actions">
-              <a class="btn btn-light btn--light btn-lg btn--lg" href="/">Comenzar ahora <i data-lucide="arrow-right"></i></a>
+              <a class="btn btn-light btn--light btn-lg btn--lg" href="/app">Comenzar ahora <i data-lucide="arrow-right"></i></a>
               <a class="btn btn-outline-light btn--outline-light btn-lg btn--lg" href="#como-funciona"><i data-lucide="book-open"></i> Ver documentación</a>
             </div>
           </div>
@@ -269,7 +269,7 @@
   <footer class="footer">
     <div class="container footer__grid">
       <div class="footer__brand">
-        <a class="logo" href="/inicio" aria-label="Netora, inicio">
+        <a class="logo" href="/" aria-label="Netora, inicio">
           <span class="logo__mark" aria-hidden="true"><i data-lucide="network"></i></span>
           <span class="logo__word">Netora</span>
         </a>
@@ -280,7 +280,7 @@
         <ul>
           <li><a href="#que-es">¿Qué es Netora?</a></li>
           <li><a href="#beneficios">Beneficios</a></li>
-          <li><a href="/">Acceder a Netora</a></li>
+          <li><a href="/app">Acceder a Netora</a></li>
         </ul>
       </nav>
       <nav class="footer__col" aria-labelledby="f-func">
@@ -296,14 +296,14 @@
         <h2 id="f-recursos">Recursos</h2>
         <ul>
           <li><a href="#como-funciona">Documentación</a></li>
-          <li><a href="/#demo">Red de demostración</a></li>
-          <li><a href="/#pon">Ejemplo de red PON</a></li>
+          <li><a href="/app#demo">Red de demostración</a></li>
+          <li><a href="/app#pon">Ejemplo de red PON</a></li>
         </ul>
       </nav>
       <nav class="footer__col" aria-labelledby="f-soporte">
         <h2 id="f-soporte">Soporte</h2>
         <ul>
-          <li><a href="/">Iniciar sesión</a></li>
+          <li><a href="/login">Iniciar sesión</a></li>
           <li><a href="#como-funciona">Cómo funciona</a></li>
           <li><a href="/api/health">Estado del servicio</a></li>
         </ul>

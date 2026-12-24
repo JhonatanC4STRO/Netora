@@ -1,0 +1,57 @@
+/* Página de inicio de sesión: mismos tokens que la landing y la app. */
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--nt-font);
+  color: var(--nt-text);
+  background: radial-gradient(ellipse at top, var(--nt-green-soft) 0%, var(--nt-slate-50) 60%);
+}
+.login {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem 1rem;
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1.375rem;
+  letter-spacing: -0.03em;
+  color: var(--nt-text);
+  text-decoration: none;
+}
+.logo__mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--nt-radius);
+  color: #fff;
+  background: linear-gradient(140deg, var(--nt-green) 0%, var(--nt-green-dark) 100%);
+}
+.logo__mark svg.lucide { width: 1.25rem; height: 1.25rem; }
+.login__card {
+  width: 100%;
+  max-width: 400px;
+  padding: 2rem;
+  background: var(--nt-white);
+  border: 1px solid var(--nt-border);
+  border-radius: var(--nt-radius-lg);
+  box-shadow: var(--nt-shadow-lg);
+}
+.login__card h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 0.25rem; }
+.login__lead { color: var(--nt-slate-500); font-size: 0.9375rem; margin: 0 0 1.5rem; }
+.login__card .form-label { font-size: 0.875rem; font-weight: 600; margin: 0 0 0.375rem; }
+.login__card .form-control { margin-bottom: 1rem; }
+.login__card .btn { background: var(--nt-green-dark); border-color: var(--nt-green-dark); font-weight: 600; padding: 0.625rem; }
+.login__card .btn:hover { background: var(--nt-green-800); border-color: var(--nt-green-800); }
+.login__error { min-height: 1.25rem; margin: -0.25rem 0 0.75rem; color: var(--nt-red); font-size: 0.875rem; }
+.login__error:empty { margin: 0; min-height: 0; }
+.login__back { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--nt-slate-600); font-size: 0.875rem; text-decoration: none; }
+.login__back:hover { color: var(--nt-green-dark); }
+.login__back svg.lucide { width: 1rem; height: 1rem; }

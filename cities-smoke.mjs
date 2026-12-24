@@ -94,10 +94,11 @@ try {
     p.errors = [];
     p.on("pageerror", (e) => p.errors.push(e.message));
     p.on("dialog", (d) => d.accept());
-    await p.goto(base + "/" + hash, { waitUntil: "domcontentloaded" });
+    await p.goto(base + "/app" + hash, { waitUntil: "domcontentloaded" });
     await p.fill("#loginEmail", email);
     await p.fill("#loginPassword", password);
-    await p.click("#loginForm .primary");
+    await p.click("#loginSubmit");
+    await p.waitForURL("**/app" + hash);
     return p;
   };
   const options = (p) => p.$$eval("#project option", (os) => os.map((o) => o.textContent));
@@ -117,6 +118,7 @@ try {
   await s.waitForFunction(() => document.querySelector("#panel").textContent.includes("Aún no tienes ciudades asignadas"));
   assert.ok(await s.isDisabled("#project"));
   assert.deepEqual(await options(s), []);
+  await s.locator("#skeleton").waitFor({ state: "detached" });
   assert.equal(s.errors.length, 0, String(s.errors));
   await s.context().close();
 
@@ -249,6 +251,7 @@ try {
   const z = await open("admin@netora.test", "clave-admin-segura", "#demo");
   await z.waitForFunction(() => document.querySelector("#panel").textContent.includes("Aún no hay ciudades"));
   assert.equal(await z.innerText("#status"), "Sin ciudades");
+  await z.locator("#skeleton").waitFor({ state: "detached" });
   await z.click("#createCity");
   await z.locator("dialog[open]").waitFor();
   assert.ok((await z.locator("dialog[open]").innerText()).includes("Nueva ciudad"));
