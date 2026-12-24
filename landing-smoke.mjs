@@ -105,6 +105,8 @@ try {
         .evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
     ),
   ];
+  // The published server has no example networks, so the landing must not link to one.
+  assert.deepEqual(hrefs.filter((h) => h.startsWith("/app#")), []);
   for (const h of hrefs) {
     if (h.startsWith("#"))
       assert.equal(await p.locator(h).count(), 1, "anchor " + h);
